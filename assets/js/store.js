@@ -1,7 +1,9 @@
 // Data layer. Local mode keeps everything in this browser's localStorage.
 // Connected mode (config.js filled in) keeps the same records in Supabase through cloud.js.
-import { CONFIG, CLOUD } from "./config.js?v=202611231438";
-import { cloud } from "./cloud.js?v=202611231438";
+import { CONFIG, CLOUD } from "./config.js?v=202612011335";
+import { cloud } from "./cloud.js?v=202612011335";
+import { STATUSES, TERMINAL, MOVE_FIELDS, STAGE_FIELDS, LEGACY, adminMoves, majorDone, canon } from "./workflow.js?v=202612011335";
+export * from "./workflow.js?v=202612011335";
 
 export const CATEGORIES = [
   { id: "AR", name: "Action Research", short: "Action Research", color: "#D93636", icon: "flask",
@@ -13,62 +15,7 @@ export const CATEGORIES = [
 ];
 export const catById = (id) => CATEGORIES.find((c) => c.id === id) || CATEGORIES[0];
 
-// Lifecycle stages (conditional stages are excluded from progress when not applicable).
-export const STAGES = [
-  { key: "draft", name: "Draft Preparation" },
-  { key: "submission", name: "Research Submission" },
-  { key: "screening", name: "Initial Screening" },
-  { key: "technical", name: "Technical Evaluation" },
-  { key: "revision", name: "Returned for Revision", cond: true },
-  { key: "resubmitted", name: "Revised Submission", cond: true },
-  { key: "ethics", name: "Ethics Review", cond: true },
-  { key: "approval", name: "Approval / Rejection" },
-  { key: "implementation", name: "Implementation and Monitoring" },
-  { key: "final", name: "Final Evaluation" },
-  { key: "dissemination", name: "Dissemination", cond: true },
-  { key: "publication", name: "Publication", cond: true },
-  { key: "archiving", name: "Digital Archiving" },
-];
-export const CORE_STAGES = STAGES.filter((s) => !s.cond).map((s) => s.key);
-
-// Standard status vocabulary -> badge group and the core stage currently in progress.
-export const STATUSES = {
-  "Draft": { group: "draft", stage: "draft" },
-  "Submitted": { group: "review", stage: "screening" },
-  "Under Initial Screening": { group: "review", stage: "screening" },
-  "Under Technical Review": { group: "review", stage: "technical" },
-  "Returned for Revision": { group: "returned", stage: "technical" },
-  "Revision Resubmitted": { group: "review", stage: "technical" },
-  "Pending Ethics Review": { group: "review", stage: "approval" },
-  "Pending Approval": { group: "review", stage: "approval" },
-  "Approved": { group: "approved", stage: "implementation" },
-  "Ongoing Implementation": { group: "ongoing", stage: "implementation" },
-  "For Final Evaluation": { group: "ongoing", stage: "final" },
-  "For Dissemination": { group: "ongoing", stage: "archiving" },
-  "Published": { group: "done", stage: "archiving" },
-  "Completed": { group: "done", stage: "archiving" },
-  "Archived": { group: "done", stage: null },
-  "Rejected": { group: "stop", stage: null },
-  "Withdrawn": { group: "stop", stage: null },
-};
-export const TERMINAL = ["Archived", "Rejected", "Withdrawn"];
-
-// Allowed administrator transitions (server-side rules once Supabase is connected).
-export const ADMIN_TRANSITIONS = {
-  "Submitted": ["Under Initial Screening"],
-  "Under Initial Screening": ["Under Technical Review", "Returned for Revision", "Rejected"],
-  "Under Technical Review": ["Pending Approval", "Pending Ethics Review", "Returned for Revision"],
-  "Revision Resubmitted": ["Under Technical Review"],
-  "Pending Ethics Review": ["Pending Approval", "Returned for Revision"],
-  "Pending Approval": ["Approved", "Rejected"],
-  "Approved": ["Ongoing Implementation"],
-  "Ongoing Implementation": ["For Final Evaluation"],
-  "For Final Evaluation": ["Completed", "For Dissemination", "Returned for Revision"],
-  "For Dissemination": ["Published"],
-  "Published": ["Archived"],
-  "Completed": ["Archived"],
-};
-const STAGE_DAYS = { "Under Initial Screening": 7, "Under Technical Review": 14, "Returned for Revision": 14, "Pending Ethics Review": 14, "Pending Approval": 7, "Ongoing Implementation": 90, "For Final Evaluation": 14, "For Dissemination": 30, "Submitted": 7 };
+const daysFor = (status) => STATUSES[status]?.days;
 
 export const RESEARCH_TYPES = ["Action Research", "Basic Research", "Policy Research", "Innovation Study", "School-based Enterprise"];
 export const AGENDA = [
@@ -79,40 +26,16 @@ export const FUNDING = ["Self-funded", "School MOOE", "Basic Education Research 
 export const ROLES = { teacher: "Teacher / Researcher", evaluator: "Evaluator", admin: "Research Administrator", superadmin: "Super Administrator" };
 
 /* ---------------- progress helpers ---------------- */
+// Progress = major stages completed out of six (null when closed).
 export function progressOf(p) {
-  if (p.status === "Archived") return 100;
   if (p.status === "Rejected" || p.status === "Withdrawn") return null;
-  const st = STATUSES[p.status]?.stage;
-  const idx = CORE_STAGES.indexOf(st);
-  return Math.round((Math.max(idx, 0) / CORE_STAGES.length) * 100);
+  return Math.round((majorDone(p) / 6) * 100);
 }
 export function isOverdue(p) {
   if (!p.deadline || p.status === "Draft" || TERMINAL.includes(p.status) || p.status === "Completed" || p.status === "Published") return false;
   return new Date(p.deadline) < startOfToday();
 }
 export function startOfToday() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
-export function nextAction(p, role = "teacher") {
-  const t = {
-    "Draft": ["Complete and submit your proposal", "Waiting for researcher to submit"],
-    "Submitted": ["Waiting for initial screening", "Start initial screening"],
-    "Under Initial Screening": ["Waiting for screening result", "Record screening outcome"],
-    "Under Technical Review": ["Waiting for technical evaluation", "Complete technical evaluation"],
-    "Returned for Revision": ["Revise and resubmit your proposal", "Waiting for researcher revision"],
-    "Revision Resubmitted": ["Waiting for re-evaluation", "Review the revised submission"],
-    "Pending Ethics Review": ["Waiting for ethics review", "Complete ethics review"],
-    "Pending Approval": ["Waiting for final decision", "Issue final decision"],
-    "Approved": ["Start implementation", "Confirm implementation start"],
-    "Ongoing Implementation": ["Post milestone updates", "Monitor implementation"],
-    "For Final Evaluation": ["Submit completion evidence", "Conduct final evaluation"],
-    "For Dissemination": ["Disseminate findings", "Record dissemination"],
-    "Published": ["Published", "Archive to repository"],
-    "Completed": ["Completed", "Archive to repository"],
-    "Archived": ["Archived in repository", "Archived in repository"],
-    "Rejected": ["Closed: rejected", "Closed: rejected"],
-    "Withdrawn": ["Closed: withdrawn", "Closed: withdrawn"],
-  }[p.status] || ["", ""];
-  return role === "teacher" ? t[0] : t[1];
-}
 
 /* ---------------- storage ----------------
    Local mode keeps all records in this browser only. When Supabase is connected,
@@ -199,6 +122,7 @@ function load() {
     try {
       memory = JSON.parse(raw);
       if (!memory.schoolsSeeded) { mergeOfficialSchools(memory); persist(); }
+      if (memory.projects.some((p) => LEGACY[p.status])) { memory.projects.forEach((p) => { p.status = canon(p.status); }); persist(); } // renamed statuses
       return memory;
     } catch { /* corrupted: start clean */ }
   }
@@ -706,13 +630,13 @@ export const db = {
   saveDraft(user, data) {
     const s = load();
     let p = data.id ? s.projects.find((x) => x.id === data.id) : null;
-    if (p && (p.owner_id !== user.id || !["Draft", "Returned for Revision"].includes(p.status))) throw new Error("This project can no longer be edited.");
+    if (p && (p.owner_id !== user.id || !["Draft", "Returned to Proponent"].includes(p.status))) throw new Error("This project can no longer be edited.");
     if (!p) {
       p = { id: uid(), research_id: null, owner_id: user.id, status: "Draft", created_at: now(), files: [], history: [], feedback: [], visibility: "district" };
       p.history.push({ at: now(), actor: user.id, action: "Draft created" });
       s.projects.push(p);
     }
-    const { id, owner_id, status, research_id, history, feedback, created_at, visibility, ...fields } = data;
+    const { id, owner_id, status, research_id, history, feedback, created_at, visibility, stages, ...fields } = data;
     Object.assign(p, fields, { updated_at: now() });
     persist();
     return p;
@@ -726,16 +650,16 @@ export const db = {
       if (dup) throw new Error(`You already submitted a project with this title (${dup.research_id}).`);
       s.seq = (s.seq || 0) + 1;
       p.research_id = `RD360-${new Date().getFullYear()}-${String(s.seq).padStart(4, "0")}`;
-      p.status = "Submitted";
+      p.status = "Received by District";
       p.submitted_at = now();
-      p.deadline = daysFrom(now(), STAGE_DAYS.Submitted);
-      p.history.push({ at: now(), actor: user.id, action: "Submitted", from: "Draft", to: "Submitted" });
+      p.deadline = daysFrom(now(), daysFor(p.status));
+      p.history.push({ at: now(), actor: user.id, action: "Submitted to the District", from: "Draft", to: "Received by District" });
       this.notifyAdmins(`New submission ${p.research_id}: ${p.title}`, p.id);
-      this.notify(user.id, `Submission received: ${p.research_id}. Your proposal is queued for initial screening.`, p.id);
-    } else if (p.status === "Returned for Revision") {
-      p.status = "Revision Resubmitted";
-      p.deadline = daysFrom(now(), STAGE_DAYS["Under Technical Review"]);
-      p.history.push({ at: now(), actor: user.id, action: "Revision resubmitted", from: "Returned for Revision", to: "Revision Resubmitted" });
+      this.notify(user.id, `Submission received: ${p.research_id}. Your proposal is queued for district screening.`, p.id);
+    } else if (p.status === "Returned to Proponent") {
+      p.status = "Resubmitted to District";
+      p.deadline = daysFrom(now(), daysFor(p.status));
+      p.history.push({ at: now(), actor: user.id, action: "Revision resubmitted", from: "Returned to Proponent", to: "Resubmitted to District" });
       this.notifyAdmins(`Revision resubmitted: ${p.research_id}`, p.id);
     } else throw new Error("Only drafts or returned projects can be submitted.");
     p.updated_at = now();
@@ -759,22 +683,64 @@ export const db = {
     s.projects = s.projects.filter((x) => x.id !== id);
     persist();
   },
-  transition(admin, id, to, reason, feedbackText, emailTeacher = true) {
+  transition(admin, id, to, reason, feedbackText, emailTeacher = true, stageData = null) {
     if (!["admin", "superadmin"].includes(admin.role)) throw new Error("Not authorized.");
     const p = load().projects.find((x) => x.id === id);
     if (!p) throw new Error("Project not found.");
     if (p.owner_id === admin.id) throw new Error("You cannot make decisions on your own research.");
-    if (!(ADMIN_TRANSITIONS[p.status] || []).includes(to)) throw new Error(`Cannot move from ${p.status} to ${to}.`);
+    if (!adminMoves(p).includes(to)) throw new Error(`Cannot move from ${p.status} to ${to}.`);
     const from = p.status;
     p.status = to; p.updated_at = now();
     p.email_teacher = !!emailTeacher; // read by the database when it queues the email (supabase/email-updates.sql)
-    p.deadline = STAGE_DAYS[to] ? daysFrom(now(), STAGE_DAYS[to]) : null;
+    p.deadline = daysFor(to) ? daysFrom(now(), daysFor(to)) : null;
+    if (stageData && MOVE_FIELDS[to]) this.putStage(p, MOVE_FIELDS[to][0], stageData);
     p.history.push({ at: now(), actor: admin.id, action: `Moved to ${to}`, from, to, note: reason });
     if (feedbackText) p.feedback.push({ at: now(), by: admin.id, text: feedbackText });
     this.notify(p.owner_id, `${p.research_id}: status changed to "${to}".${feedbackText ? " New feedback is available." : ""}`, p.id);
     this.log(admin.id, `Status ${from} → ${to}`, "project", p.id, reason);
     persist();
     return p;
+  },
+  /* ---------- stage records (administrators only) ---------- */
+  putStage(p, key, values) {
+    const st = { ...(p.stages?.[key] || {}) };
+    for (const [k, v] of Object.entries(values)) { if (v === "" || v == null) delete st[k]; else st[k] = v; }
+    p.stages = { ...(p.stages || {}), [key]: st };
+  },
+  stageGuard(admin, id, key) {
+    if (!["admin", "superadmin"].includes(admin.role)) throw new Error("Only an administrator can record stage details.");
+    const p = load().projects.find((x) => x.id === id);
+    if (!p || p.status === "Draft") throw new Error("Project not found.");
+    if (p.owner_id === admin.id) throw new Error("You cannot record decisions on your own research.");
+    if (!STAGE_FIELDS[key]) throw new Error("Unknown stage.");
+    return p;
+  },
+  saveStage(admin, id, key, values, label) {
+    const p = this.stageGuard(admin, id, key);
+    this.putStage(p, key, values);
+    p.updated_at = now();
+    p.history.push({ at: now(), actor: admin.id, action: `Updated record: ${label}` });
+    this.log(admin.id, `Updated record: ${label}`, "project", id);
+    persist();
+  },
+  addStageFile(admin, id, key, slot, file, label) {
+    const p = this.stageGuard(admin, id, key);
+    const files = p.stages?.[key]?.files || {};
+    this.putStage(p, key, { files: { ...files, [slot]: [...(files[slot] || []), file] } });
+    p.updated_at = now();
+    p.history.push({ at: now(), actor: admin.id, action: `Added ${label}: ${file.name}` });
+    this.log(admin.id, `Added ${label}`, "project", id, file.name);
+    persist();
+  },
+  removeStageFile(admin, id, key, slot, index, label) {
+    const p = this.stageGuard(admin, id, key);
+    const files = p.stages?.[key]?.files || {}, gone = (files[slot] || [])[index];
+    if (!gone) return;
+    this.putStage(p, key, { files: { ...files, [slot]: files[slot].filter((_, i) => i !== index) } });
+    p.updated_at = now();
+    p.history.push({ at: now(), actor: admin.id, action: `Removed ${label}: ${gone.name}` });
+    this.log(admin.id, `Removed ${label}`, "project", id, gone.name);
+    persist();
   },
   assignEvaluator(admin, id, evaluatorId, due) {
     const p = load().projects.find((x) => x.id === id);

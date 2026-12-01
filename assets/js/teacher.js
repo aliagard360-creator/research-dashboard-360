@@ -1,9 +1,9 @@
 // Teacher / Researcher portal: dashboard and the six-step submission wizard.
-import { icon } from "./icons.js?v=202611231438";
-import { db, CATEGORIES, catById, RESEARCH_TYPES, AGENDA, FUNDING, isOverdue, nextAction, TERMINAL } from "./store.js?v=202611231438";
-import { PREVIEW_MODE } from "./config.js?v=202611231438";
-import { esc, fmtDate, fmtDateTime, relTime, toast, modal, emptyState, debounce, daysLeft, statusBadge } from "./ui.js?v=202611231438";
-import { FILTERS, matchStatus, projectCard } from "./pages.js?v=202611231438";
+import { icon } from "./icons.js?v=202612011335";
+import { db, CATEGORIES, catById, RESEARCH_TYPES, AGENDA, FUNDING, isOverdue, nextAction, TERMINAL } from "./store.js?v=202612011335";
+import { PREVIEW_MODE } from "./config.js?v=202612011335";
+import { esc, fmtDate, fmtDateTime, relTime, toast, modal, emptyState, debounce, daysLeft, statusBadge } from "./ui.js?v=202612011335";
+import { FILTERS, matchStatus, projectCard } from "./pages.js?v=202612011335";
 
 /* ======================= dashboard ======================= */
 export function teacherDashboard(user) {
@@ -12,15 +12,17 @@ export function teacherDashboard(user) {
   const kpis = [
     ["", "Total projects", "folder", "k-ink"],
     ["draft", "Drafts", "file", "k-white"],
-    ["submitted", "Submitted", "send", "k-sky"],
-    ["pending", "Pending review", "clock", "k-cream"],
-    ["returned", "Returned for revision", "left", "k-peach"],
-    ["approved", "Approved", "check", "k-lav"],
+    ["submitted", "Received by District", "send", "k-sky"],
+    ["pending", "Under district review", "clock", "k-cream"],
+    ["returned", "Returned to you", "left", "k-peach"],
+    ["approved", "District approved", "check", "k-lav"],
+    ["division", "At the Division", "school", "k-sky"],
+    ["accepted", "Division accepted / approved", "award", "k-mint"],
     ["ongoing", "Ongoing implementation", "activity", "k-mint"],
     ["completed", "Completed / archived", "library", "k-mint"],
   ];
-  const priority = mine.filter((p) => ["Draft", "Returned for Revision", "Ongoing Implementation", "For Final Evaluation", "Approved"].includes(p.status) || isOverdue(p))
-    .sort((a, b) => (a.status === "Returned for Revision" ? -1 : 0) - (b.status === "Returned for Revision" ? -1 : 0) || new Date(a.deadline || "2999") - new Date(b.deadline || "2999")).slice(0, 5);
+  const priority = mine.filter((p) => ["Draft", "Returned to Proponent", "Ongoing Implementation", "For Final Evaluation", "Division Approved"].includes(p.status) || isOverdue(p))
+    .sort((a, b) => (a.status === "Returned to Proponent" ? -1 : 0) - (b.status === "Returned to Proponent" ? -1 : 0) || new Date(a.deadline || "2999") - new Date(b.deadline || "2999")).slice(0, 5);
   const notes = db.notificationsFor(user.id).slice(0, 5);
   const hr = new Date().getHours();
   const greet = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
@@ -39,7 +41,7 @@ export function teacherDashboard(user) {
         <p>${esc(c.desc)}</p><div class="row"><a class="btn btn-ghost btn-sm" href="#/t/category/${c.id}">Explore</a><a class="btn btn-sm" style="background:${c.color};color:#fff" href="#/t/submit?cat=${c.id}">${icon("plus")}Start</a></div></article>`).join("")}</div></section>
     <div class="charts">
       <section class="card"><div class="card-head"><h2>Priority actions</h2><span class="sub">Tasks that need you</span></div>
-        ${priority.length ? `<div class="stack" style="gap:10px">${priority.map((p) => `<a class="notif" style="color:var(--text);text-decoration:none;border-left:4px solid ${catById(p.category).color}" href="${["Draft", "Returned for Revision"].includes(p.status) ? `#/t/submit?id=${p.id}${p.status === "Returned for Revision" ? "&step=6" : ""}` : `#/t/project/${p.id}`}">
+        ${priority.length ? `<div class="stack" style="gap:10px">${priority.map((p) => `<a class="notif" style="color:var(--text);text-decoration:none;border-left:4px solid ${catById(p.category).color}" href="${["Draft", "Returned to Proponent"].includes(p.status) ? `#/t/submit?id=${p.id}${p.status === "Returned to Proponent" ? "&step=6" : ""}` : `#/t/project/${p.id}`}">
           <div class="grow"><b class="small">${esc(nextAction(p, "teacher"))}</b><div class="small muted">${esc(p.title || "Untitled draft")}</div></div>
           <div style="text-align:right">${statusBadge(p.status)}${p.deadline ? `<div class="small ${isOverdue(p) ? "overdue" : "muted"}" style="margin-top:4px">${daysLeft(p.deadline)}</div>` : ""}</div></a>`).join("")}</div>`
         : emptyState("Nothing urgent", "New tasks appear here when a deadline approaches or feedback arrives.")}</section>
@@ -113,12 +115,12 @@ export function wizardPage(user, q) {
   if (!wiz || (id && wiz.id !== id) || (!id && wiz.id)) {
     const existing = id ? db.project(id) : null;
     if (id && (!existing || existing.owner_id !== user.id)) return { title: "Submit New Research", html: `<div class="card">${emptyState("Draft not found", "This draft may have been deleted or belongs to another account.", `<a class="btn btn-primary" href="#/t/submit">Start a new submission</a>`)}</div>` };
-    if (existing && !["Draft", "Returned for Revision"].includes(existing.status)) return { title: "Submit New Research", html: `<div class="card">${emptyState("This project is locked", "Submitted projects can only be edited when they are returned for revision.", `<a class="btn btn-ghost" href="#/t/project/${existing.id}">Open project</a>`)}</div>` };
+    if (existing && !["Draft", "Returned to Proponent"].includes(existing.status)) return { title: "Submit New Research", html: `<div class="card">${emptyState("This project is locked", "Submitted projects can only be edited when they are returned for revision.", `<a class="btn btn-ghost" href="#/t/project/${existing.id}">Open project</a>`)}</div>` };
     wiz = existing ? JSON.parse(JSON.stringify(existing)) : blank(user, q.get("cat"));
   }
   const step = Math.min(6, Math.max(1, Number(q.get("step")) || 1));
   const d = wiz;
-  const revising = d.status === "Returned for Revision";
+  const revising = d.status === "Returned to Proponent";
   const schools = db.schools().filter((s) => s.active || s.id === d.school_id);
 
   const stepBar = `<nav class="wizard-steps" aria-label="Submission steps">${STEPS.map((s, i) => `<button type="button" class="wstep ${i + 1 === step ? "on" : i + 1 < step ? "done" : ""}" data-step="${i + 1}" ${i + 1 === step ? 'aria-current="step"' : ""}><span class="bar"></span><b>Step ${i + 1}</b><span>${esc(s.title)}</span></button>`).join("")}</nav>`;

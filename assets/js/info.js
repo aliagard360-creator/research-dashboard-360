@@ -1,7 +1,7 @@
 // Public information pages: Data Privacy Notice (#/privacy) and the Teacher User Guide (#/guide).
-import { icon } from "./icons.js?v=202611231438";
-import { esc } from "./ui.js?v=202611231438";
-import { CONFIG } from "./config.js?v=202611231438";
+import { icon } from "./icons.js?v=202612011335";
+import { esc } from "./ui.js?v=202612011335";
+import { CONFIG } from "./config.js?v=202612011335";
 
 const UPDATED = "November 21, 2026";
 const OFFICE = "District Research Office, Schools District of Aliaga";
@@ -112,15 +112,16 @@ export function guidePage(user) {
       <div class="info-cats"><span style="--c:#D93636"><b>Action Research</b>Studies that solve classroom or school problems.</span><span style="--c:#249653"><b>Income Generating Project</b>School-based projects that raise resources.</span><span style="--c:#3478D4"><b>Innovation</b>New strategies, tools or programs.</span></div>
       <p>On the last step, tick the <b>declaration</b> that your proposal is original and that you have the needed consent; the <b>Submit research</b> button turns on. When you submit, you receive a <b>Research ID</b> (for example <span class="mono">RD360-2026-0001</span>). Keep it; it identifies your study in every report.</p>` +
       tip(`After submitting, you can't edit the study unless it is returned to you for revision. Check the Review step carefully.`))}
-    ${sec("track", 6, "Track your research", `<p>Open <b>My Research</b> to see each study's status, progress bar and next step. You also get a <b>notification</b> (bell icon) whenever something changes. When the District Research Office moves your study to a new stage, you also get an <b>email</b> with the new status, any feedback, and a link to open your study.</p>
-      <div class="info-flow">${["Submitted", "Initial screening", "Technical review", "Approval", "Implementation", "Final evaluation", "Completed"].map((s) => `<span>${esc(s)}</span>`).join(icon("chevron"))}</div>`)}
+    ${sec("track", 6, "Track your research", `<p>Open <b>My Research</b>, then choose a study to see its <b>tracking card</b>: which of the six stages are completed, the latest remarks and the next action. <b>Stage records</b> shows the dates, remarks and documents of each stage. You also get a <b>notification</b> (bell icon) whenever something changes. When the District Research Office moves your study to a new stage, you also get an <b>email</b> with the new status, any feedback, and a link to open your study.</p>
+      <div class="info-flow">${["Submission to District", "District screening and technical review", "District approval", "Submission to Division", "Division screening and technical review", "Division acceptance / approval"].map((s) => `<span>${esc(s)}</span>`).join(icon("chevron"))}</div>`)}
     ${sec("revise", 7, "Answer a revision", steps([
-      `If your study is <b>Returned for Revision</b>, open it and read the reviewer's feedback.`,
+      `If your study is <b>Returned to Proponent</b>, open it and read the feedback. This can come from the District or from the Division.`,
       `Click <b>Revise and resubmit</b>, update the details, and upload the revised file in Attachments. Older versions are kept.`,
       `On the <b>Review and submit</b> step, click <b>Resubmit revision</b>.`,
     ]))}
     ${sec("after", 8, "After approval", `<ul class="info-list">
-      <li>Your study moves to <b>Ongoing Implementation</b>. Keep its milestones up to date so the district can help on time.</li>
+      <li>Once <b>District Approved</b>, your study is endorsed to the Schools Division Office. You can follow the Division's review on the tracking card.</li>
+      <li>When the Division accepts or approves it, your study moves to <b>Ongoing Implementation</b>. Keep its milestones up to date so the district can help on time.</li>
       <li>When finished, it goes to final evaluation, then becomes <b>Completed</b> and is added to the <b>Research Repository</b>, where other teachers in the district can learn from it.</li>
       <li>An administrator may mark outstanding studies <b>Public</b> so they appear on the home page, after confirming your consent.</li>
     </ul>`)}

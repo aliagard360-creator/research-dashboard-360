@@ -11,19 +11,27 @@ const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body)
 
 // a short line for what the new status means to the teacher
 const MEANING: Record<string, string> = {
-  "Under Initial Screening": "The District Research Office has started checking your submission.",
-  "Under Technical Review": "Your research is now being reviewed by an evaluator.",
-  "Pending Ethics Review": "Your research is waiting for ethics review.",
-  "Pending Approval": "Your research passed review and is waiting for approval.",
-  "Returned for Revision": "Please revise your research. Open it on the website to see what to change, then resubmit.",
-  "Approved": "Congratulations! Your research was approved.",
-  "Rejected": "Your research was not approved. Open it on the website to see the reason.",
+  "Received by District": "The District Research Office received your research proposal.",
+  "Under District Screening": "The District Research Office is checking your submission for completeness and compliance.",
+  "Under District Technical Review": "Research proposal is currently undergoing technical evaluation at the District level.",
+  "Returned to Proponent": "Please revise your research. Open it on the website to see what to change, then resubmit.",
+  "Resubmitted to District": "The District Research Office received your revised research.",
+  "District Approved": "Congratulations! The District approved your research for endorsement to the Division.",
+  "Endorsed to Division": "Your research was officially endorsed to the Schools Division Office.",
+  "Received by Division": "The Schools Division Office received your research.",
+  "Under Division Screening": "The Schools Division Office is screening your research.",
+  "Under Division Technical Review": "Research proposal is currently undergoing technical evaluation at the Division level.",
+  "Returned to District": "The Division returned your research to the District with recommendations.",
+  "Resubmitted to Division": "Your revised research was resubmitted to the Schools Division Office.",
+  "Division Accepted": "Congratulations! The Schools Division Office accepted your research.",
+  "Division Approved": "Congratulations! The Schools Division Office approved your research.",
   "Ongoing Implementation": "Your research is now in implementation.",
   "For Final Evaluation": "Your research is ready for final evaluation.",
-  "Completed": "Congratulations! Your research is completed.",
   "For Dissemination": "Your research is set for dissemination.",
   "Published": "Your research is now published in the district repository.",
-  "Archived": "Your research record has been archived.",
+  "Completed": "Congratulations! Your research is completed.",
+  "Archived": "Your research record is in the district repository.",
+  "Rejected": "Your research was not approved. Open it on the website to see the reason.",
 };
 
 function compose(row: { project_id: string | null; data: Record<string, string> }) {

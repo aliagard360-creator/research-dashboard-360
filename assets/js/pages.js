@@ -1,24 +1,26 @@
 // Pages shared by both portals: project lists, project detail, repository,
 // notifications, calendar, profile, settings and help.
-import { icon } from "./icons.js?v=202611231438";
-import { db, CATEGORIES, catById, STAGES, STATUSES, ADMIN_TRANSITIONS, TERMINAL, AGENDA, ROLES, isOverdue, nextAction, progressOf } from "./store.js?v=202611231438";
-import { PREVIEW_MODE } from "./config.js?v=202611231438";
-import { esc, fmtDate, fmtDateTime, relTime, statusBadge, catBadge, progressBar, deadlineCell, toast, modal, emptyState, avatar, debounce, attachStrength } from "./ui.js?v=202611231438";
+import { icon } from "./icons.js?v=202612011335";
+import { db, CATEGORIES, catById, STATUSES, TERMINAL, AGENDA, ROLES, isOverdue, nextAction, adminMoves, majorDone, stageStates, STATE_LABEL, latestRemarks, NEGATIVE, AT_DIVISION, DECIDED, IMPLEMENTING, DONE, MOVE_FIELDS, STAGE_FIELDS, stageValue, today } from "./store.js?v=202612011335";
+import { stageRecords, bindStageRecords } from "./stages.js?v=202612011335";
+import { PREVIEW_MODE } from "./config.js?v=202612011335";
+import { esc, fmtDate, fmtDateTime, relTime, statusBadge, catBadge, progressBar, deadlineCell, toast, modal, emptyState, avatar, debounce, attachStrength } from "./ui.js?v=202612011335";
 
 export const FILTERS = {
   draft: { label: "Drafts", list: ["Draft"] },
-  submitted: { label: "Submitted", list: ["Submitted"] },
-  pending: { label: "Pending review", list: ["Under Initial Screening", "Under Technical Review", "Revision Resubmitted", "Pending Ethics Review", "Pending Approval"] },
-  returned: { label: "Returned for revision", list: ["Returned for Revision"] },
-  approved: { label: "Approved", list: ["Approved"] },
-  ongoing: { label: "Ongoing implementation", list: ["Ongoing Implementation", "For Final Evaluation", "For Dissemination"] },
-  completed: { label: "Completed / archived", list: ["Published", "Completed", "Archived"] },
+  submitted: { label: "Received by District", list: ["Received by District"] },
+  pending: { label: "Under district review", list: ["Under District Screening", "Under District Technical Review", "Resubmitted to District"] },
+  returned: { label: "Returned to proponent", list: ["Returned to Proponent"] },
+  approved: { label: "District approved", list: ["District Approved"] },
+  division: { label: "At the Division", list: AT_DIVISION },
+  accepted: { label: "Division accepted / approved", list: DECIDED },
+  ongoing: { label: "Ongoing implementation", list: IMPLEMENTING },
+  completed: { label: "Completed / archived", list: DONE },
   closed: { label: "Rejected / withdrawn", list: ["Rejected", "Withdrawn"] },
-  screening: { label: "Pending screening", list: ["Submitted", "Under Initial Screening"] },
-  technical: { label: "Pending technical review", list: ["Under Technical Review", "Revision Resubmitted"] },
-  approval: { label: "Pending approval", list: ["Pending Approval", "Pending Ethics Review"] },
+  screening: { label: "For district screening", list: ["Received by District", "Under District Screening"] },
+  technical: { label: "District technical review", list: ["Under District Technical Review", "Resubmitted to District"] },
   published: { label: "Published / archived", list: ["Published", "Archived"] },
-  active: { label: "Active projects", list: ["Submitted", "Under Initial Screening", "Under Technical Review", "Returned for Revision", "Revision Resubmitted", "Pending Ethics Review", "Pending Approval", "Approved", "Ongoing Implementation", "For Final Evaluation", "For Dissemination"] },
+  active: { label: "Active projects", list: Object.keys(STATUSES).filter((s) => s !== "Draft" && !DONE.includes(s) && !TERMINAL.includes(s)) },
 };
 export function matchStatus(p, key) {
   if (!key) return true;
@@ -68,7 +70,7 @@ export function projectsPage(portal, user, q, opts = {}) {
   };
   rows.sort(sorters[sort] || sorters.activity);
 
-  const statusOptions = [["", "All statuses"], ["overdue", "Overdue"], ...Object.entries(FILTERS).filter(([k]) => isAdmin || !["screening", "technical", "approval", "published", "active"].includes(k)).map(([k, v]) => [k, v.label]), ...Object.keys(STATUSES).map((s) => [s, `• ${s}`])];
+  const statusOptions = [["", "All statuses"], ["overdue", "Overdue"], ...Object.entries(FILTERS).filter(([k]) => isAdmin || !["screening", "technical", "published", "active"].includes(k)).map(([k, v]) => [k, v.label]), ...Object.keys(STATUSES).map((s) => [s, `• ${s}`])];
   const sel = (name, value, options) => `<select name="${name}" aria-label="${name}">${options.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(value) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
   const active = [cat, status, school, year, text].some(Boolean);
 
@@ -100,9 +102,10 @@ export function projectsPage(portal, user, q, opts = {}) {
     </tbody></table></div>`;
   } else if (view === "kanban") {
     const cols = [
-      ["Draft", ["Draft"]], ["Screening", ["Submitted", "Under Initial Screening"]], ["Technical review", ["Under Technical Review", "Revision Resubmitted", "Pending Ethics Review"]],
-      ["Revision", ["Returned for Revision"]], ["Approval", ["Pending Approval", "Approved"]], ["Implementation", ["Ongoing Implementation", "For Final Evaluation", "For Dissemination"]],
-      ["Completed", ["Published", "Completed", "Archived"]], ["Closed", ["Rejected", "Withdrawn"]],
+      ["Draft", ["Draft"]], ["1 · Received", ["Received by District"]], ["2 · District review", ["Under District Screening", "Under District Technical Review", "Resubmitted to District"]],
+      ["Returned", ["Returned to Proponent", "Returned to District"]], ["3 · District approved", ["District Approved"]], ["4 · To Division", ["Endorsed to Division", "Received by Division"]],
+      ["5 · Division review", ["Under Division Screening", "Under Division Technical Review", "Resubmitted to Division"]], ["6 · Division decision", DECIDED], ["Implementation", IMPLEMENTING],
+      ["Completed", DONE], ["Closed", ["Rejected", "Withdrawn"]],
     ].filter(([n]) => isAdmin ? n !== "Draft" : true);
     body = `<div class="kanban">${cols.map(([name, list]) => { const items = rows.filter((p) => list.includes(p.status)); return `<section class="kan-col"><h4>${esc(name)}<span class="muted">${items.length}</span></h4>
       ${items.map((p) => `<a class="kan-item" href="${link(p)}" style="--c:${catById(p.category).color}"><b>${esc(p.title || "Untitled draft")}</b><span class="small muted mono">${esc(p.research_id || "Draft")}</span>${statusBadge(p.status)}${p.deadline ? `<span class="small ${isOverdue(p) ? "overdue" : "muted"}">${icon("clock")} ${fmtDate(p.deadline)}</span>` : ""}</a>`).join("") || `<p class="small muted">Empty</p>`}</section>`; }).join("")}</div>`;
@@ -147,8 +150,21 @@ export function projectCard(p, portal) {
     ${progressBar(p)}
     <div class="next"><b>Next:</b> ${esc(nextAction(p, role))}${p.deadline ? ` · <span class="${isOverdue(p) ? "overdue" : ""}">${fmtDate(p.deadline)}</span>` : ""}</div>
     <div class="row between small muted"><span>Updated ${relTime(p.updated_at)}</span>
-      <span class="row" style="gap:6px">${portal === "t" && ["Draft", "Returned for Revision"].includes(p.status) ? `<a class="btn btn-primary btn-sm" href="#/t/submit?id=${p.id}">${p.status === "Draft" ? "Continue" : "Revise"}</a>` : ""}<a class="btn btn-ghost btn-sm" href="#/${portal}/project/${p.id}">Open</a></span></div>
+      <span class="row" style="gap:6px">${portal === "t" && ["Draft", "Returned to Proponent"].includes(p.status) ? `<a class="btn btn-primary btn-sm" href="#/t/submit?id=${p.id}">${p.status === "Draft" ? "Continue" : "Revise"}</a>` : ""}<a class="btn btn-ghost btn-sm" href="#/${portal}/project/${p.id}">Open</a></span></div>
   </article>`;
+}
+
+/* ======================= tracking card ======================= */
+export function trackingCard(p, portal) {
+  if (p.status === "Draft") return `<p class="small muted">This draft enters the six-stage workflow when you submit it.</p>`;
+  const n = majorDone(p), rem = latestRemarks(p), by = rem.by ? db.user(rem.by)?.name : "";
+  const ic = { done: "check", current: "clock", returned: "left", closed: "x" };
+  return `<div class="track">
+    <div class="track-bar" role="progressbar" aria-label="Major stages completed" aria-valuenow="${n}" aria-valuemin="0" aria-valuemax="6"><i style="width:${(n / 6) * 100}%"></i></div>
+    <p class="track-count">${n} of 6 major stages completed</p>
+    <ol class="track-list">${stageStates(p).map((s) => `<li class="${s.state}"><span class="track-dot">${ic[s.state] ? icon(ic[s.state]) : ""}</span><span class="track-name">${esc(s.name)}</span><span class="track-state">${STATE_LABEL[s.state]}</span></li>`).join("")}</ol>
+    <div class="track-notes"><div><h4>Latest Remarks</h4><p>${esc(rem.text)}</p>${rem.by ? `<small class="muted">${esc(by || "District Research Office")} · ${fmtDate(rem.at)}</small>` : ""}</div>
+    <div><h4>Next Action</h4><p>${esc(nextAction(p, portal === "t" ? "teacher" : "admin"))}</p></div></div></div>`;
 }
 
 /* ======================= project detail ======================= */
@@ -160,19 +176,19 @@ export function projectDetail(portal, user, id, q) {
   const tab = q.get("tab") || "overview";
   const owner = db.user(p.owner_id), sch = db.school(p.school_id), ev = p.evaluator_id ? db.user(p.evaluator_id) : null;
   const isAdmin = ["admin", "superadmin"].includes(user.role);
-  const transitions = isAdmin ? ADMIN_TRANSITIONS[p.status] || [] : [];
+  const transitions = isAdmin ? adminMoves(p) : [];
 
   const actions = [];
   if (portal === "t") {
     if (p.status === "Draft") actions.push(`<a class="btn btn-primary" href="#/t/submit?id=${p.id}">${icon("file")}Continue editing</a>`, `<button class="btn btn-ghost" data-do="delete">${icon("trash")}Delete draft</button>`);
-    if (p.status === "Returned for Revision") actions.push(`<a class="btn btn-primary" href="#/t/submit?id=${p.id}&step=6">${icon("file")}Revise and resubmit</a>`);
+    if (p.status === "Returned to Proponent") actions.push(`<a class="btn btn-primary" href="#/t/submit?id=${p.id}&step=6">${icon("file")}Revise and resubmit</a>`);
     if (!TERMINAL.includes(p.status) && p.status !== "Draft" && !["Completed", "Published"].includes(p.status)) actions.push(`<button class="btn btn-ghost" data-do="withdraw">Withdraw</button>`);
   }
-  transitions.forEach((t) => actions.push(`<button class="btn ${["Rejected", "Returned for Revision"].includes(t) ? "btn-ghost" : "btn-primary"} btn-sm" data-to="${esc(t)}">${icon(t === "Rejected" ? "x" : t === "Returned for Revision" ? "left" : "chevron")}${esc(t)}</button>`));
-  if (isAdmin && ["Under Technical Review", "Revision Resubmitted", "Under Initial Screening"].includes(p.status)) actions.push(`<a class="btn btn-ghost btn-sm" href="#/a/evaluation">${icon("users")}Assign evaluator</a>`);
+  transitions.forEach((t) => actions.push(`<button class="btn ${NEGATIVE.includes(t) ? "btn-ghost" : "btn-primary"} btn-sm" data-to="${esc(t)}">${icon(t === "Rejected" ? "x" : NEGATIVE.includes(t) ? "left" : "chevron")}${esc(t)}</button>`));
+  if (isAdmin && ["Under District Technical Review", "Resubmitted to District", "Under District Screening"].includes(p.status)) actions.push(`<a class="btn btn-ghost btn-sm" href="#/a/evaluation">${icon("users")}Assign evaluator</a>`);
   if (user.role === "evaluator" && p.evaluator_id === user.id) actions.push(`<button class="btn btn-primary btn-sm" data-do="recommend">${icon("check_clip")}Submit recommendation</button>`);
 
-  const tabs = [["overview", "Overview"], ["workflow", "Workflow"], ["documents", `Documents (${p.files.length})`], ["feedback", `Evaluation and Feedback (${p.feedback.length})`], ["activity", "Activity"]];
+  const tabs = [["overview", "Overview"], ["workflow", "Stage records"], ["documents", `Documents (${p.files.length})`], ["feedback", `Evaluation and Feedback (${p.feedback.length})`], ["activity", "Activity"]];
   const field = (label, v) => v ? `<dt>${esc(label)}</dt><dd>${esc(v)}</dd>` : "";
   const dlOr = (inner) => inner ? `<dl>${inner}</dl>` : `<p class="small muted">Not filled in yet.</p>`;
   let tabHtml = "";
@@ -182,18 +198,7 @@ export function projectDetail(portal, user, id, q) {
       <div class="review-block"><h4>Methodology and implementation</h4>${dlOr(field("Research design", p.design) + field("Participants / respondents", p.participants) + field("Instruments", p.instruments) + field("Data collection", p.data_collection) + field("Data analysis", p.analysis) + field("Ethical considerations", p.ethics) + field("Timeline", p.timeline) + field("Milestones", p.milestones))}</div>
       <div class="review-block"><h4>Classification and resources</h4>${dlOr(field("Research agenda theme", p.agenda) + field("Funding source", p.funding) + field("Budget (PHP)", p.budget) + field("Tags", p.tags) + field("Research team", p.team))}</div></div>`;
   } else if (tab === "workflow") {
-    const visited = new Set([p.status, ...p.history.map((h) => h.to).filter(Boolean)]);
-    const condApplies = { revision: visited.has("Returned for Revision"), resubmitted: visited.has("Revision Resubmitted"), ethics: visited.has("Pending Ethics Review"), dissemination: visited.has("For Dissemination") || visited.has("Published"), publication: visited.has("Published") };
-    const curStage = STATUSES[p.status]?.stage;
-    const coreKeys = STAGES.filter((s) => !s.cond).map((s) => s.key);
-    const curIdx = p.status === "Archived" ? coreKeys.length : coreKeys.indexOf(curStage);
-    tabHtml = `<p class="small muted" style="margin-bottom:14px">Progress is calculated from completed stages. Conditional stages (dashed) count only when they apply to this project.</p><div class="timeline">${STAGES.map((s, i) => {
-      let cls = "", note = "";
-      if (s.cond) { cls = condApplies[s.key] ? "done" : "na"; note = condApplies[s.key] ? "Applied to this project" : "Not applicable"; }
-      else { const k = coreKeys.indexOf(s.key); cls = k < curIdx ? "done" : k === curIdx && !TERMINAL.includes(p.status) ? "current" : ""; note = cls === "done" ? "Completed" : cls === "current" ? `In progress · ${nextAction(p, portal === "t" ? "teacher" : "admin")}` : "Upcoming"; }
-      if (["Rejected", "Withdrawn"].includes(p.status) && cls === "") note = "Closed";
-      return `<div class="tl-item ${cls}"><div class="tl-dot">${cls === "done" ? icon("check") : i + 1}</div><div><h4>${esc(s.name)}${s.cond ? ' <span class="tag">conditional</span>' : ""}</h4><p>${esc(note)}</p></div></div>`;
-    }).join("")}</div>`;
+    tabHtml = stageRecords(p, isAdmin && p.owner_id !== user.id);
   } else if (tab === "documents") {
     tabHtml = p.files.length ? `<div class="file-list">${p.files.map((f) => `<div class="file-item">${icon("file")}<span class="grow">${esc(f.name)}</span><span class="small muted">v${f.version || 1} · ${(f.size / 1024 / 1024).toFixed(2)} MB · ${fmtDate(f.uploaded_at)}</span>${f.path ? `<button class="btn btn-ghost btn-sm" data-openfile="${esc(f.path)}">${icon("eye")}Open</button>` : ""}</div>`).join("")}</div>
       ${PREVIEW_MODE ? `<div class="notice" style="margin-top:12px">${icon("info")}<span>Preview mode records file names only. Files will be stored in secure, access-controlled storage once the database is connected.</span></div>` : ""}`
@@ -209,13 +214,12 @@ export function projectDetail(portal, user, id, q) {
     title: p.research_id || "Draft project",
     crumbs: portal === "t" ? [["My Research Projects", "#/t/projects"]] : [["Research Management", "#/a/research"]],
     html: `<section class="card detail-head" style="border-top:4px solid ${catById(p.category).color}">
-      <div class="row between"><div class="row">${catBadge(p.category)}${statusBadge(p.status)}${isOverdue(p) ? `<span class="badge s-stop">Overdue</span>` : ""}</div><span class="mono muted">${esc(p.research_id || "Research ID is assigned on submission")}</span></div>
+      <div class="row between"><div class="row">${catBadge(p.category)}${statusBadge(p.status)}${isOverdue(p) ? `<span class="badge s-stop">Overdue</span>` : ""}</div><span class="track-id"><small>Research Tracking ID</small><b>${esc(p.research_id || "Assigned on submission")}</b></span></div>
       <h2>${esc(p.title || "Untitled draft")}</h2>
-      ${progressBar(p)}
+      ${trackingCard(p, portal)}
       <div class="facts">
         <div class="fact"><small>Researcher</small><span>${esc(owner?.name)}</span></div>
         <div class="fact"><small>School</small><span>${sch ? `<a class="school-link" href="#/${portal}/school/${sch.id}">${esc(sch.name)}</a>` : "—"}</span></div>
-        <div class="fact"><small>Next action</small><span>${esc(nextAction(p, portal === "t" ? "teacher" : "admin"))}</span></div>
         <div class="fact"><small>Deadline</small><span>${deadlineCell(p)}</span></div>
         <div class="fact"><small>Submitted</small><span>${fmtDate(p.submitted_at)}</span></div>
         ${portal === "a" ? `<div class="fact"><small>Evaluator</small><span>${esc(ev?.name || "Not assigned")}</span></div>` : ""}
@@ -224,6 +228,7 @@ export function projectDetail(portal, user, id, q) {
     </section>
     <section class="card"><div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${k === tab}" class="${k === tab ? "on" : ""}" data-tab="${k}">${esc(l)}</button>`).join("")}</div><div style="padding-top:18px">${tabHtml}</div></section>`,
     bind(root) {
+      bindStageRecords(root, user, p);
       root.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => { location.hash = `#/${portal}/project/${p.id}?tab=${b.dataset.tab}`; }));
       root.querySelectorAll("[data-openfile]").forEach((b) => b.addEventListener("click", async () => {
         const w = window.open("", "_blank", "noopener");
@@ -252,14 +257,17 @@ export function projectDetail(portal, user, id, q) {
 }
 
 export async function doTransition(user, p, to) {
-  const needsFeedback = to === "Returned for Revision";
+  const needsFeedback = to === "Returned to Proponent";
   const fields = [{ name: "reason", label: "Reason / basis for this decision", type: "textarea", required: true }];
   if (needsFeedback) fields.push({ name: "feedback", label: "Revision items for the researcher", type: "textarea", required: true, hint: "Visible to the researcher." });
   else fields.push({ name: "feedback", label: "Feedback to release to the researcher (optional)", type: "textarea" });
+  const mf = MOVE_FIELDS[to];
+  if (mf) STAGE_FIELDS[mf[0]].fields.filter((f) => mf[1].includes(f.k)).forEach((f) => fields.push({ name: "st_" + f.k, label: `${f.label}${f.type === "date" ? "" : " (optional)"}`, type: f.type, value: stageValue(p, mf[0], f) || (f.type === "date" ? today() : "") }));
   if (!PREVIEW_MODE) fields.push({ name: "email", label: `Email ${db.user(p.owner_id)?.name || "the researcher"} about this update (with the feedback above, not the reason)`, type: "checkbox", value: true, span: true });
   const r = await modal({ title: `Move to "${to}"?`, body: `${esc(p.research_id)} · ${esc(p.title)}<br>Current status: ${esc(p.status)}. This action is recorded in the audit log.`, fields, confirm: `Confirm: ${to}`, danger: to === "Rejected" });
   if (!r) return;
-  try { db.transition(user, p.id, to, r.reason, r.feedback, r.email !== false); toast(`${p.research_id} moved to ${to}.${!PREVIEW_MODE && r.email ? " The researcher will get an email." : ""}`); window.dispatchEvent(new Event("rd360:render")); }
+  const stageData = mf ? Object.fromEntries(mf[1].map((k) => [k, String(r["st_" + k] || "").trim()])) : null;
+  try { db.transition(user, p.id, to, r.reason, r.feedback, r.email !== false, stageData); toast(`${p.research_id} moved to ${to}.${!PREVIEW_MODE && r.email ? " The researcher will get an email." : ""}`); window.dispatchEvent(new Event("rd360:render")); }
   catch (e) { toast(e.message, "err"); }
 }
 
@@ -483,12 +491,13 @@ export function helpPage(portal) {
   const t = portal === "t";
   const items = t ? [
     ["Submitting a proposal", "Open Submit New Research. The wizard has six steps and saves your draft automatically. The Review step lists anything still missing. Your Research ID is created when you submit."],
-    ["Tracking your research", "Each project shows its status, progress, next required action and deadline. Click any dashboard card to see the matching projects."],
-    ["Responding to revisions", "When a project is Returned for Revision, open it, read the feedback, update the details or attachments, then resubmit from the Review step."],
-    ["Implementation updates", "Approved projects move to Ongoing Implementation. Keep milestones current so the district can provide timely technical assistance."],
+    ["Tracking your research", "Each project shows its tracking card: the six major stages from Submission to District up to Division Acceptance / Approval, the latest remarks and the next action. Open Stage records for the dates, remarks and documents of each stage. Click any dashboard card to see the matching projects."],
+    ["Responding to revisions", "When a project is Returned to Proponent, open it, read the feedback, update the details or attachments, then resubmit from the Review step."],
+    ["Implementation updates", "After the Division approves it, your project moves to Ongoing Implementation. Keep milestones current so the district can provide timely technical assistance."],
     ["Repository", "Completed research is searchable in the Research Repository by title, author, school, theme and keywords."],
   ] : [
     ["Screening submissions", "Use the Submission Queue. Each action asks for a reason and is recorded in the audit log. Only valid next steps are offered for each status."],
+    ["Recording each stage", "Open a project, then Stage records. Record the compliance checklist, review dates, endorsement number, proof of receipt and Division decision, and attach the documents. The researcher can see them; only administrators can edit them."],
     ["Assigning evaluators", "In Technical Evaluation, assign an evaluator and set a due date. Researchers can never evaluate their own work."],
     ["Monitoring", "Research Monitoring lists approved and ongoing projects with overdue indicators. Dashboard cards and charts open the exact records behind each number."],
     ["Schools and users", "Maintain the official school directory and approve accounts. Only a Super Administrator can change roles, and the last active Super Administrator is protected."],

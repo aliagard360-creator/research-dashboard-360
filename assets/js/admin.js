@@ -1,8 +1,8 @@
 // Administrator portal pages.
-import { icon } from "./icons.js?v=202611231438";
-import { db, CATEGORIES, catById, STAGES, STATUSES, ADMIN_TRANSITIONS, TERMINAL, ROLES, isOverdue, nextAction } from "./store.js?v=202611231438";
-import { esc, fmtDate, fmtDateTime, relTime, statusBadge, catBadge, progressBar, deadlineCell, toast, modal, emptyState, hbar, donut, trend, downloadCSV } from "./ui.js?v=202611231438";
-import { FILTERS, matchStatus, doTransition, projectsPage } from "./pages.js?v=202611231438";
+import { icon } from "./icons.js?v=202612011335";
+import { db, CATEGORIES, catById, MAJOR_STAGES, AFTER_STAGES, ADMIN_TRANSITIONS, TERMINAL, ROLES, DISTRICT, DIVISION, DECIDED, IMPLEMENTING, DONE, NEGATIVE, adminMoves, isOverdue, nextAction, wasReturned, stageValue, STAGE_FIELDS } from "./store.js?v=202612011335";
+import { esc, fmtDate, fmtDateTime, relTime, statusBadge, catBadge, progressBar, deadlineCell, toast, modal, emptyState, hbar, donut, trend, downloadCSV } from "./ui.js?v=202612011335";
+import { FILTERS, matchStatus, doTransition, projectsPage } from "./pages.js?v=202612011335";
 
 const fire = () => window.dispatchEvent(new Event("rd360:render"));
 const refreshed = () => `<p class="chart-meta">Computed from ${db.projects().filter((p) => p.status !== "Draft").length} submitted records · refreshed ${fmtDateTime(new Date())}</p>`;
@@ -13,8 +13,8 @@ function analyticsData(rows) {
     trend: months.map((m) => ({ label: m.toLocaleString("en-PH", { month: "short" }), value: rows.filter((p) => { const s = new Date(p.submitted_at); return s.getMonth() === m.getMonth() && s.getFullYear() === m.getFullYear(); }).length })),
     cats: CATEGORIES.map((c) => ({ label: c.name, value: rows.filter((p) => p.category === c.id).length, color: c.color, href: `#/a/research?cat=${c.id}` })),
     stages: [
-      ["Screening", "screening", "#173D73"], ["Technical review", "technical", "#3678F5"], ["Returned for revision", "returned", "#D9541E"], ["Pending approval", "approval", "#C77700"],
-      ["Approved", "approved", "#2F6FD6"], ["Ongoing", "ongoing", "#19A6BE"], ["Completed / archived", "completed", "#249653"], ["Rejected / withdrawn", "closed", "#9AA5B8"],
+      ["District screening", "screening", "#173D73"], ["District technical review", "technical", "#3678F5"], ["Returned to proponent", "returned", "#C62828"], ["District approved", "approved", "#0F9488"],
+      ["At the Division", "division", "#C77700"], ["Division decision", "accepted", "#15803D"], ["Ongoing", "ongoing", "#19A6BE"], ["Completed / archived", "completed", "#249653"], ["Rejected / withdrawn", "closed", "#9AA5B8"],
     ].map(([label, k, color]) => ({ label, value: rows.filter((p) => matchStatus(p, k)).length, color, href: `#/a/research?status=${k}` })),
     schools: db.schools().map((s) => ({ label: s.name.replace("Elementary School", "ES").replace("National High School", "NHS").replace("Integrated School", "IS").replace("Senior High School", "SHS").replace("High School", "HS"), value: rows.filter((p) => p.school_id === s.id).length, color: s.type === "Elementary" ? "#19A6BE" : "#173D73", href: `#/a/research?school=${s.id}` })).sort((a, b) => b.value - a.value),
   };
@@ -32,7 +32,7 @@ export function adminDashboard(user) {
   const c = (k) => rows.filter((p) => matchStatus(p, k)).length;
   const overdue = rows.filter(isOverdue);
   const a = analyticsData(rows);
-  const queue = rows.filter((p) => ["Submitted", "Revision Resubmitted", "Pending Approval"].includes(p.status)).slice(0, 5);
+  const queue = rows.filter((p) => ["Received by District", "Resubmitted to District", "District Approved", "Returned to District"].includes(p.status)).slice(0, 5);
   return {
     title: "Executive Dashboard",
     html: `<section class="welcome"><div><h2>Good day, ${esc(user.name.split(" ")[0])}.</h2><p>Schools District of Aliaga · ${rows.length} submitted research record${rows.length === 1 ? "" : "s"} · ${overdue.length} overdue${pendingUsers ? ` · ${pendingUsers} new account${pendingUsers === 1 ? "" : "s"} to approve` : ""}${ac.changes ? ` · ${ac.changes} profile change${ac.changes === 1 ? "" : "s"} to review` : ""}</p></div>
@@ -48,11 +48,12 @@ export function adminDashboard(user) {
     <section class="kpi-grid">
       ${kpi("Total projects", rows.length, "#/a/research", "folder", "INK")}
       ${kpi("New submissions", c("submitted"), "#/a/research?status=submitted", "send", "#173D73")}
-      ${kpi("Pending screening", c("screening"), "#/a/research?status=screening", "inbox", "#5B6CC9")}
-      ${kpi("Pending technical review", c("technical"), "#/a/research?status=technical", "check_clip", "#3678F5")}
-      ${kpi("Returned for revision", c("returned"), "#/a/research?status=returned", "left", "#D9541E")}
-      ${kpi("Pending approval", c("approval"), "#/a/research?status=approval", "clock", "#C77700")}
-      ${kpi("Approved", c("approved"), "#/a/research?status=approved", "check", "#2F6FD6")}
+      ${kpi("For district screening", c("screening"), "#/a/research?status=screening", "inbox", "#5B6CC9")}
+      ${kpi("District technical review", c("technical"), "#/a/research?status=technical", "check_clip", "#3678F5")}
+      ${kpi("Returned to proponent", c("returned"), "#/a/research?status=returned", "left", "#D9541E")}
+      ${kpi("District approved, to endorse", c("approved"), "#/a/research?status=approved", "check", "#2F6FD6")}
+      ${kpi("At the Division", c("division"), "#/a/research?status=division", "clock", "#C77700")}
+      ${kpi("Division accepted / approved", c("accepted"), "#/a/research?status=accepted", "award", "#249653")}
       ${kpi("Ongoing implementation", c("ongoing"), "#/a/research?status=ongoing", "activity", "#19A6BE")}
       ${kpi("Overdue / stalled", overdue.length, "#/a/research?status=overdue", "alert", "#D93636", "Needs attention")}
       ${kpi("Completed", rows.filter((p) => p.status === "Completed").length, "#/a/research?status=Completed", "check_clip", "#249653")}
@@ -82,13 +83,13 @@ export function analyticsPage(user, q) {
   const years = [...new Set(rows.map((p) => new Date(p.submitted_at).getFullYear()))].sort((a, b) => b - a);
   rows = rows.filter((p) => (!cat || p.category === cat) && (!type || db.school(p.school_id)?.type === type) && (!year || String(new Date(p.submitted_at).getFullYear()) === year));
   const a = analyticsData(rows);
-  const done = rows.filter((p) => ["Completed", "Published", "Archived"].includes(p.status));
-  const decided = rows.filter((p) => !["Submitted", "Under Initial Screening", "Under Technical Review", "Revision Resubmitted", "Pending Approval", "Pending Ethics Review"].includes(p.status));
+  const done = rows.filter((p) => DONE.includes(p.status));
+  const decided = rows.filter((p) => ["District Approved", ...DIVISION, ...IMPLEMENTING, ...DONE, "Rejected"].includes(p.status));
   const turnaround = (() => {
     const xs = rows.map((p) => { const h = p.history.find((x) => x.actor !== p.owner_id && x.to); return h && p.submitted_at ? (new Date(h.at) - new Date(p.submitted_at)) / 86400000 : null; }).filter((x) => x != null && x >= 0);
     return xs.length ? (xs.reduce((s, x) => s + x, 0) / xs.length).toFixed(1) : "—";
   })();
-  const revCycles = rows.filter((p) => p.history.some((h) => h.to === "Returned for Revision")).length;
+  const revCycles = rows.filter((p) => wasReturned(p)).length;
   const sel = (name, value, opts) => `<select name="${name}">${opts.map(([v, l]) => `<option value="${v}" ${String(v) === value ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
   return {
     title: "District Analytics",
@@ -98,7 +99,7 @@ export function analyticsPage(user, q) {
       <div class="kpi k-mint"><span class="lbl">Completion rate</span><span class="val">${rows.length ? Math.round((done.length / rows.length) * 100) : 0}%</span><span class="foot">${done.length} completed of ${rows.length}</span></div>
       <div class="kpi k-cream"><span class="lbl">Avg. days to first action</span><span class="val">${turnaround}</span><span class="foot">Submission → first admin action</span></div>
       <div class="kpi k-peach"><span class="lbl">Projects with revisions</span><span class="val">${revCycles}</span><span class="foot">Returned at least once</span></div>
-      <div class="kpi k-lav"><span class="lbl">Decided / in later stages</span><span class="val">${decided.length}</span><span class="foot">Past review stages</span></div>
+      <div class="kpi k-lav"><span class="lbl">Decided / in later stages</span><span class="val">${decided.length}</span><span class="foot">Past district review</span></div>
     </section>
     <div class="charts">
       <section class="card"><div class="card-head"><h2>Submission trend</h2><span class="sub">Last 6 months</span></div>${trend(a.trend)}${refreshed()}</section>
@@ -112,16 +113,16 @@ export function analyticsPage(user, q) {
 
 /* ======================= submission queue ======================= */
 export function queuePage(user) {
-  const rows = db.visibleProjects(user).filter((p) => (ADMIN_TRANSITIONS[p.status] || []).length && ["Submitted", "Under Initial Screening", "Under Technical Review", "Revision Resubmitted", "Pending Ethics Review", "Pending Approval"].includes(p.status))
+  const rows = db.visibleProjects(user).filter((p) => adminMoves(p).length && [...DISTRICT, ...DIVISION].includes(p.status))
     .sort((a, b) => new Date(a.deadline || "2999") - new Date(b.deadline || "2999"));
   return {
     title: "Submission Queue",
-    html: `<section class="card stack"><p class="small muted">Submissions waiting for screening, evaluation or a decision, oldest deadline first. Every action requires a reason and is written to the audit log.</p>
+    html: `<section class="card stack"><p class="small muted">Submissions in the District and Division stages, nearest deadline first. Every action requires a reason and is written to the audit log.</p>
       ${rows.length ? `<div class="table-wrap"><table><thead><tr><th>Research ID</th><th>Title</th><th>Researcher / school</th><th>Category</th><th>Status</th><th>Evaluator</th><th>Deadline</th><th>Actions</th></tr></thead><tbody>
       ${rows.map((p) => `<tr><td class="mono">${esc(p.research_id)}</td><td style="min-width:220px"><a class="title-link" href="#/a/project/${p.id}">${esc(p.title)}</a><div class="small muted">Submitted ${fmtDate(p.submitted_at)}</div></td>
         <td class="small">${esc(db.user(p.owner_id)?.name)}<br><span class="muted">${esc(db.school(p.school_id)?.name)}</span></td><td>${catBadge(p.category)}</td><td>${statusBadge(p.status)}</td>
         <td class="small">${esc(db.user(p.evaluator_id)?.name || "—")}</td><td class="small">${deadlineCell(p)}</td>
-        <td><div class="row" style="gap:6px;flex-wrap:nowrap">${ADMIN_TRANSITIONS[p.status].map((t) => `<button class="btn ${["Rejected", "Returned for Revision"].includes(t) ? "btn-ghost" : "btn-primary"} btn-sm" data-id="${p.id}" data-to="${esc(t)}" title="${esc(t)}">${esc(t.replace("Under ", "").replace("Pending ", ""))}</button>`).join("")}</div></td></tr>`).join("")}
+        <td><div class="row" style="gap:6px;flex-wrap:nowrap">${adminMoves(p).map((t) => `<button class="btn ${NEGATIVE.includes(t) ? "btn-ghost" : "btn-primary"} btn-sm" data-id="${p.id}" data-to="${esc(t)}" title="${esc(t)}">${esc(t.replace("Under ", ""))}</button>`).join("")}</div></td></tr>`).join("")}
       </tbody></table></div>` : emptyState("The queue is clear", "New submissions and resubmissions will appear here.")}</section>`,
     bind(root) { root.querySelectorAll("[data-to]").forEach((b) => b.addEventListener("click", () => doTransition(user, db.project(b.dataset.id), b.dataset.to))); },
   };
@@ -130,7 +131,7 @@ export function queuePage(user) {
 /* ======================= technical evaluation ======================= */
 export function evaluationPage(user) {
   const isEval = user.role === "evaluator";
-  const rows = isEval ? db.visibleProjects(user) : db.visibleProjects(user).filter((p) => ["Under Initial Screening", "Under Technical Review", "Revision Resubmitted", "Pending Ethics Review"].includes(p.status));
+  const rows = isEval ? db.visibleProjects(user) : db.visibleProjects(user).filter((p) => ["Under District Screening", "Under District Technical Review", "Resubmitted to District"].includes(p.status));
   const evaluators = db.users().filter((u) => u.role === "evaluator" && u.status === "active");
   const load = (id) => db.projects().filter((p) => p.evaluator_id === id && !TERMINAL.includes(p.status) && !["Completed", "Published"].includes(p.status)).length;
   return {
@@ -161,31 +162,34 @@ export function evaluationPage(user) {
 export function workflowPage() {
   return {
     title: "Workflow Management",
-    html: `<div class="notice">${icon("info")}<span>Current workflow template: <b>District Research Lifecycle v1</b>. Editing stages, deadlines and notification rules will be added in a later update; changes will be versioned so active projects keep the template they started with.</span></div>
-    <section class="card"><div class="card-head"><h2>Lifecycle stages</h2><span class="sub">Dashed = conditional (excluded from progress when not applicable)</span></div>
-      <div class="lifecycle">${STAGES.map((s, i) => `<div class="step ${s.cond ? "cond" : ""}"><div class="num">${i + 1}</div><div class="lbl">${esc(s.name)}</div>${s.cond ? '<div class="cond-note">when applicable</div>' : ""}</div>`).join("")}</div></section>
+    html: `<div class="notice">${icon("info")}<span>Current workflow template: <b>Six-stage District to Division workflow</b>. Editing stages, deadlines and notification rules will be added in a later update; changes will be versioned so active projects keep the template they started with.</span></div>
+    <section class="card"><div class="card-head"><h2>Six major stages</h2><span class="sub">From submission to the Division's decision</span></div>
+      <ol class="flow6">${MAJOR_STAGES.map((s, i) => `<li style="--sc:${s.color}"><span class="flow-n">0${i + 1}</span><span><b>${esc(s.name)}</b><small>${esc(s.sub)}</small></span></li>`).join("")}</ol></section>
+    <section class="card"><div class="card-head"><h2>After the Division's decision</h2><span class="sub">Dashed = only when applicable</span></div>
+      <div class="lifecycle">${AFTER_STAGES.map((s, i) => `<div class="step ${s.cond ? "cond" : ""}"><div class="num">${i + 1}</div><div class="lbl">${esc(s.name)}</div>${s.cond ? '<div class="cond-note">when applicable</div>' : ""}</div>`).join("")}</div></section>
+    <section class="card"><div class="card-head"><h2>Status labels</h2></div><div class="grid-2">${[["District level", DISTRICT], ["Division level", DIVISION]].map(([t, l]) => `<div class="stack" style="gap:8px;align-content:start"><small class="track-lv">${t}</small>${l.map((s) => `<span>${statusBadge(s)}</span>`).join("")}</div>`).join("")}</div></section>
     <section class="card"><div class="card-head"><h2>Valid status transitions</h2><span class="sub">Only these moves are allowed for administrators</span></div>
       <div class="table-wrap"><table><thead><tr><th>From status</th><th>Allowed next statuses</th></tr></thead><tbody>
-      <tr><td>${statusBadge("Draft")}</td><td class="small">Submitted <span class="muted">(by the researcher)</span></td></tr>
-      ${Object.entries(ADMIN_TRANSITIONS).map(([f, ts]) => `<tr><td>${statusBadge(f)}</td><td><div class="row" style="gap:6px">${ts.map(statusBadge).join("")}</div></td></tr>`).join("")}
-      <tr><td>${statusBadge("Returned for Revision")}</td><td class="small">Revision Resubmitted <span class="muted">(by the researcher)</span></td></tr>
+      <tr><td>${statusBadge("Draft")}</td><td class="small">${statusBadge("Received by District")} <span class="muted">(when the researcher submits)</span></td></tr>
+      ${Object.entries(ADMIN_TRANSITIONS).map(([f, ts]) => `<tr><td>${statusBadge(f)}</td><td><div class="row" style="gap:6px;flex-wrap:wrap;white-space:normal;max-width:480px">${ts.map(statusBadge).join("")}</div></td></tr>`).join("")}
+      <tr><td>${statusBadge("Returned to Proponent")}</td><td class="small">${statusBadge("Resubmitted to District")} <span class="muted">(by the researcher)</span></td></tr>
       </tbody></table></div></section>`,
   };
 }
 
 /* ======================= monitoring ======================= */
 export function monitoringPage(user) {
-  const rows = db.visibleProjects(user).filter((p) => ["Approved", "Ongoing Implementation", "For Final Evaluation", "For Dissemination"].includes(p.status))
+  const rows = db.visibleProjects(user).filter((p) => [...DECIDED, ...IMPLEMENTING].includes(p.status))
     .sort((a, b) => Number(isOverdue(b)) - Number(isOverdue(a)) || new Date(a.deadline || "2999") - new Date(b.deadline || "2999"));
   return {
     title: "Research Monitoring",
     html: `<section class="kpi-grid">
-      <a class="kpi k-mint" href="#/a/research?status=ongoing"><span class="lbl">Under implementation</span><span class="val">${rows.length}</span><span class="foot">Approved to dissemination</span></a>
+      <a class="kpi k-mint" href="#/a/research?status=ongoing"><span class="lbl">Under implementation</span><span class="val">${rows.length}</span><span class="foot">Division decision to dissemination</span></a>
       <a class="kpi k-white k-alert" href="#/a/research?status=overdue"><span class="lbl">Overdue updates</span><span class="val">${rows.filter(isOverdue).length}</span><span class="foot">Need technical assistance</span></a>
       <a class="kpi k-cream" href="#/a/research?status=For Final Evaluation"><span class="lbl">For final evaluation</span><span class="val">${rows.filter((p) => p.status === "For Final Evaluation").length}</span><span class="foot">Completion evidence due</span></a></section>
     <section class="card">${rows.length ? `<div class="table-wrap"><table><thead><tr><th>Research ID</th><th>Title</th><th>School</th><th>Status</th><th>Progress</th><th>Next milestone / deadline</th><th></th></tr></thead><tbody>
       ${rows.map((p) => `<tr><td class="mono">${esc(p.research_id)}</td><td style="min-width:220px"><a class="title-link" href="#/a/project/${p.id}">${esc(p.title)}</a></td><td class="small">${esc(db.school(p.school_id)?.name)}</td><td>${statusBadge(p.status)}</td><td style="min-width:120px">${progressBar(p)}</td><td class="small">${deadlineCell(p)}</td>
-        <td><button class="btn btn-ghost btn-sm" data-req="${p.id}">Request update</button></td></tr>`).join("")}</tbody></table></div>` : emptyState("No projects under implementation", "Approved projects will be monitored here.")}</section>`,
+        <td><button class="btn btn-ghost btn-sm" data-req="${p.id}">Request update</button></td></tr>`).join("")}</tbody></table></div>` : emptyState("No projects under implementation", "Division-approved projects will be monitored here.")}</section>`,
     bind(root) {
       root.querySelectorAll("[data-req]").forEach((b) => b.addEventListener("click", async () => {
         const p = db.project(b.dataset.req);
@@ -392,7 +396,9 @@ const REPORTS = {
     row: (p) => [p.research_id, p.title, catById(p.category).name, db.user(p.owner_id)?.name, db.school(p.school_id)?.name, p.status, fmtDate(p.submitted_at), fmtDate(p.deadline)] },
   overdue: { name: "Overdue report", filter: isOverdue, cols: ["Research ID", "Title", "School", "Status", "Deadline", "Next action"],
     row: (p) => [p.research_id, p.title, db.school(p.school_id)?.name, p.status, fmtDate(p.deadline), nextAction(p, "admin")] },
-  implementation: { name: "Implementation report", filter: (p) => ["Approved", "Ongoing Implementation", "For Final Evaluation", "For Dissemination"].includes(p.status), cols: ["Research ID", "Title", "School", "Status", "Deadline"],
+  division: { name: "Division endorsement report", filter: (p) => DIVISION.includes(p.status) || p.stages?.s4, cols: ["Research Tracking ID", "Title", "School", "Status", "Date endorsed", "Transmittal no.", "Division decision", "Decision date"],
+    row: (p) => { const g = (s, k) => stageValue(p, s, STAGE_FIELDS[s].fields.find((f) => f.k === k)); return [p.research_id, p.title, db.school(p.school_id)?.name, p.status, g("s4", "date"), g("s4", "number"), g("s6", "decision"), g("s6", "date")]; } },
+  implementation: { name: "Implementation report", filter: (p) => [...DECIDED, ...IMPLEMENTING].includes(p.status), cols: ["Research ID", "Title", "School", "Status", "Deadline"],
     row: (p) => [p.research_id, p.title, db.school(p.school_id)?.name, p.status, fmtDate(p.deadline)] },
   repository: { name: "Repository inventory", filter: (p) => ["Completed", "Published", "Archived"].includes(p.status), cols: ["Research ID", "Title", "Author", "School", "Theme", "Year", "Status"],
     row: (p) => [p.research_id, p.title, db.user(p.owner_id)?.name, db.school(p.school_id)?.name, p.agenda, new Date(p.submitted_at).getFullYear(), p.status] },

@@ -84,6 +84,12 @@ If an email can't be sent right away, it waits and is retried every hour (GitHub
 "Send waiting emails") up to 5 times. Admins can see each email and any error in Supabase →
 **Table Editor → email_outbox**. Gmail allows about 500 emails a day, which is plenty.
 
+## Part 4C: Six-stage District to Division workflow
+
+1. Supabase -> SQL Editor -> New query. Paste all of `supabase/six-stage-workflow.sql` and run it. It renames the statuses of existing research and sends no emails.
+2. Supabase -> Edge Functions -> `send-emails` -> Code. Replace the code with `supabase/functions/send-emails/index.ts` and deploy, so the emails explain the new statuses.
+3. Publish the website right after, because the old pages use the old status names.
+
 ## Part 5: First sign-in (you)
 
 1. Open the website → **First-time setup**. The email is fixed to aliagard360@gmail.com.

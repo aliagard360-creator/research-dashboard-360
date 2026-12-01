@@ -1,8 +1,8 @@
 // Public home page, rendered from the published CMS content (or the draft, in preview).
-import { icon } from "./icons.js?v=202611231438";
-import { db, CATEGORIES, STAGES, CONTENT_TYPES, catById } from "./store.js?v=202611231438";
-import { esc, fmtDate } from "./ui.js?v=202611231438";
-import { LOGO } from "./shell.js?v=202611231438";
+import { icon } from "./icons.js?v=202612011335";
+import { db, CATEGORIES, MAJOR_STAGES, CONTENT_TYPES, catById } from "./store.js?v=202612011335";
+import { esc, fmtDate } from "./ui.js?v=202612011335";
+import { LOGO } from "./shell.js?v=202612011335";
 
 /* ---------- safety helpers for admin-entered content ---------- */
 export const safeImg = (src) => (typeof src === "string" && (/^data:image\/(png|jpe?g|webp|gif);base64,/.test(src) || /^https:\/\//.test(src)) ? src : "");
@@ -117,11 +117,11 @@ export function homeHtml(user, content, { preview = false } = {}) {
       <ol class="how">${[
         ["user", "Create your account", "Register with your DepEd email and choose your school. The District Research Coordinator approves it."],
         ["file", "Submit your proposal", "A six-step guide saves as you go and tells you exactly what's still missing."],
-        ["check_clip", "Review and approval", "Screening, technical evaluation and revisions, with every decision and comment recorded."],
+        ["check_clip", "Review and approval", "District screening and approval, then Division review, with every decision and comment recorded."],
         ["library", "Implement and share", "Post progress, complete the study and publish it to the district research repository."],
       ].map(([ic, h, p], i) => `<li class="how-step"><span class="how-n">${i + 1}</span><span class="how-ic">${icon(ic)}</span><h3>${h}</h3><p>${p}</p></li>`).join("")}</ol></div></section>
-    <section class="section reveal"><div class="wrap"><div class="section-head"><div><h2>From proposal to digital archive</h2><p>Every project follows one clear, traceable workflow. Progress comes from completed stages, never typed-in percentages.</p></div></div>
-      <div class="card"><div class="lifecycle">${STAGES.map((s, i) => `<div class="step ${s.cond ? "cond" : ""}"><div class="num">${i + 1}</div><div class="lbl">${esc(s.name)}</div>${s.cond ? '<div class="cond-note">when applicable</div>' : ""}</div>`).join("")}</div></div></div></section>
+    <section class="section reveal"><div class="wrap"><div class="section-head"><div><h2>From the District to the Division</h2><p>Every study follows the same six stages, and researchers can see where theirs is at any time.</p></div></div>
+      <div class="card"><ol class="flow6">${MAJOR_STAGES.map((s, i) => `<li style="--sc:${s.color}"><span class="flow-n">0${i + 1}</span><span><b>${esc(s.name)}</b><small>${esc(s.sub)}</small></span></li>`).join("")}</ol></div></div></section>
 
     <section class="section reveal"><div class="wrap"><div class="cta-band">
       <div><h2>Ready to share your research?</h2><p>Join the teachers and school leaders of Aliaga building an evidence-based district.</p></div>

@@ -1,6 +1,6 @@
 // Shared UI helpers: escaping, formatting, toasts, modals, charts, badges.
-import { icon } from "./icons.js?v=202611231438";
-import { STATUSES, catById, progressOf, isOverdue, passwordScore, passwordProblem } from "./store.js?v=202611231438";
+import { icon } from "./icons.js?v=202612011335";
+import { STATUSES, catById, progressOf, majorDone, isOverdue, passwordScore, passwordProblem } from "./store.js?v=202612011335";
 
 export const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" }) : "—");
@@ -29,7 +29,7 @@ export const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t);
 
 export const statusBadge = (s) => `<span class="badge s-${STATUSES[s]?.group || "draft"}">${esc(s)}</span>`;
 export const catBadge = (id) => { const c = catById(id); return `<span class="cat-badge" style="--c:${c.color}">${icon(c.icon)}${esc(c.short)}</span>`; };
-export const progressBar = (p) => { const v = progressOf(p); return v == null ? `<span class="muted small">Closed</span>` : `<div class="row" style="gap:8px;flex-wrap:nowrap"><div class="progress" style="flex:1" role="progressbar" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100"><i style="width:${v}%"></i></div><span class="small muted">${v}%</span></div>`; };
+export const progressBar = (p) => { const v = progressOf(p); return v == null ? `<span class="muted small">Closed</span>` : `<div class="row" style="gap:8px;flex-wrap:nowrap"><div class="progress" style="flex:1" role="progressbar" aria-label="Major stages completed" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100"><i style="width:${v}%"></i></div><span class="small muted" style="white-space:nowrap">${majorDone(p)} of 6</span></div>`; };
 export const deadlineCell = (p) => (p.deadline ? `<span class="${isOverdue(p) ? "overdue" : ""}">${fmtDate(p.deadline)}<br><span class="small ${isOverdue(p) ? "overdue" : "muted"}">${daysLeft(p.deadline)}</span></span>` : `<span class="muted">—</span>`);
 
 /* ---------------- toasts ---------------- */

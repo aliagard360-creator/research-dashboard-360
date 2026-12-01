@@ -1,8 +1,8 @@
 // Application shell: sidebar, top bar with breadcrumbs, mobile bottom navigation,
 // notification drawer and profile menu.
-import { icon } from "./icons.js?v=202611231438";
-import { db, ROLES } from "./store.js?v=202611231438";
-import { esc, avatar, relTime } from "./ui.js?v=202611231438";
+import { icon } from "./icons.js?v=202612011335";
+import { db, ROLES } from "./store.js?v=202612011335";
+import { esc, avatar, relTime } from "./ui.js?v=202612011335";
 
 export const LOGO = "assets/img/aliaga-seal.png";
 
@@ -67,7 +67,7 @@ export function navFor(portal, user) {
 
 export function shell(portal, user, active, page) {
   const unread = db.notificationsFor(user.id).filter((n) => !n.read).length;
-  const queueCount = db.projects().filter((p) => ["Submitted", "Revision Resubmitted"].includes(p.status)).length;
+  const queueCount = db.projects().filter((p) => ["Received by District", "Resubmitted to District", "Returned to District"].includes(p.status)).length;
   const ac = db.approvalCounts(); const pendingUsers = ac.accounts + ac.changes;
   let collapsed = false;
   try { collapsed = localStorage.getItem("rd360.collapsed") === "1"; } catch { /* ignore */ }
