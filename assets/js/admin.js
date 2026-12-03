@@ -1,8 +1,8 @@
 // Administrator portal pages.
-import { icon } from "./icons.js?v=202612011335";
-import { db, CATEGORIES, catById, MAJOR_STAGES, AFTER_STAGES, ADMIN_TRANSITIONS, TERMINAL, ROLES, DISTRICT, DIVISION, DECIDED, IMPLEMENTING, DONE, NEGATIVE, adminMoves, isOverdue, nextAction, wasReturned, stageValue, STAGE_FIELDS } from "./store.js?v=202612011335";
-import { esc, fmtDate, fmtDateTime, relTime, statusBadge, catBadge, progressBar, deadlineCell, toast, modal, emptyState, hbar, donut, trend, downloadCSV } from "./ui.js?v=202612011335";
-import { FILTERS, matchStatus, doTransition, projectsPage } from "./pages.js?v=202612011335";
+import { icon } from "./icons.js?v=202612030705";
+import { db, CATEGORIES, catById, MAJOR_STAGES, AFTER_STAGES, ADMIN_TRANSITIONS, TERMINAL, ROLES, DISTRICT, DIVISION, DECIDED, IMPLEMENTING, DONE, NEGATIVE, adminMoves, isOverdue, nextAction, wasReturned, stageValue, STAGE_FIELDS } from "./store.js?v=202612030705";
+import { esc, fmtDate, fmtDateTime, relTime, statusBadge, catBadge, progressBar, deadlineCell, toast, modal, emptyState, hbar, donut, trend, downloadCSV } from "./ui.js?v=202612030705";
+import { FILTERS, matchStatus, doTransition, projectsPage } from "./pages.js?v=202612030705";
 
 const fire = () => window.dispatchEvent(new Event("rd360:render"));
 const refreshed = () => `<p class="chart-meta">Computed from ${db.projects().filter((p) => p.status !== "Draft").length} submitted records · refreshed ${fmtDateTime(new Date())}</p>`;
@@ -287,7 +287,7 @@ export function usersPage(user, q) {
   const roleOptions = Object.entries(ROLES).filter(([k]) => (superA || ["teacher", "evaluator"].includes(k)) && !(db.cloudMode && k === "superadmin"));
   return {
     title: "User and Role Management",
-    desc: "Approve registrations, create staff accounts, change roles and reset passwords.",
+    desc: "Approve registrations, create staff accounts, change roles, reset passwords and delete accounts.",
     action: `<button class="btn btn-ink btn-sm" data-create>${icon("plus")}${db.cloudMode ? "Invite someone" : "Create account"}</button>`,
     html: `${db.cloudMode && db.invitations().length ? `<section class="card stack"><div class="card-head" style="margin:0"><h2>Invited, not yet registered</h2><span class="sub">They get their role automatically when they register with this email</span></div>
       ${db.invitations().map((i) => `<div class="sess-row"><span class="sess-ic">${icon("mail")}</span><span class="grow"><b>${esc(i.name || i.email)}</b><small>${esc(i.email)} · ${esc(ROLES[i.role])}${i.school_id ? ` · ${esc(db.school(i.school_id)?.name || "")}` : ""}</small></span><button class="btn btn-ghost btn-sm" data-uninvite="${esc(i.email)}">Cancel</button></div>`).join("")}</section>` : ""}<section class="card stack"><div class="row between"><div class="seg">${[["", "All"], ["pending", `New accounts (${pending})`], ["changes", `Profile changes (${changes})`], ...(returned ? [["returned", `Returned (${returned})`]] : []), ...Object.entries(ROLES)].map(([k, l]) => `<a href="#/a/users${k ? "?role=" + k : ""}" class="${role === k ? "on" : ""}">${esc(l)}</a>`).join("")}</div>
@@ -307,6 +307,7 @@ export function usersPage(user, q) {
           ${u.status === "pending" ? `<button class="btn btn-green btn-sm" data-approve="${u.id}">Approve</button><button class="btn btn-ghost btn-sm" data-reject="${u.id}">Return</button>` : ""}
           ${u.pending_change ? `<a class="btn btn-ghost btn-sm" href="#/a/users?role=changes">Review change</a>` : ""}
           ${!["pending", "rejected"].includes(u.status) ? `<button class="btn btn-ghost btn-sm" data-status="${u.id}">${u.status === "active" ? "Suspend" : "Reactivate"}</button>` : ""}
+          ${u.role !== "superadmin" && (u.role !== "admin" || superA) ? `<button class="icon-btn" data-deluser="${u.id}" title="Delete account" aria-label="Delete the account of ${esc(u.name)}">${icon("trash")}</button>` : ""}
           ${u.role !== "superadmin" || superA ? `<button class="icon-btn" data-reset="${u.id}" title="Reset password" aria-label="Reset password for ${esc(u.name)}">${icon("key")}</button>` : ""}</div>`}</td></tr>`).join("")}
       </tbody></table></div>` : `<div class="empty"><div class="ic">${icon("users")}</div><h3>${role === "pending" ? "No new accounts waiting" : role === "returned" ? "No returned registrations" : "No accounts in this group"}</h3><p>Create staff accounts with the button above. Teachers register from the public home page.</p></div>`}</section>`,
     bind(root) {
@@ -380,6 +381,19 @@ export function usersPage(user, q) {
         const r = await modal({ title: `Change role for ${u.name}?`, body: `${esc(ROLES[u.role])} → <b>${esc(ROLES[s.value])}</b>`, fields: [{ name: "reason", label: "Reason", type: "textarea", required: true }], confirm: "Change role" });
         if (!r) { s.value = u.role; return; }
         try { db.updateUser(user, u.id, { role: s.value }); db.log(user.id, `Role changed to ${s.value}`, "user", u.id, r.reason); toast("Role updated."); fire(); } catch (e) { s.value = u.role; toast(e.message, "err"); }
+      }));
+      root.querySelectorAll("[data-deluser]").forEach((b) => b.addEventListener("click", async () => {
+        const u = db.user(b.dataset.deluser);
+        const n = db.projects().filter((p) => p.owner_id === u.id && p.status !== "Draft").length;
+        if (n) return modal({ title: `${u.name} can't be deleted`, body: `This account has ${n} submitted research record${n === 1 ? "" : "s"}. The research must keep its author, so suspend the account instead. A suspended account can't sign in.`, confirm: "OK", cancel: "Close" });
+        const drafts = db.projects().filter((p) => p.owner_id === u.id).length;
+        const r = await modal({ title: `Delete ${u.name}'s account?`, danger: true, confirm: "Delete account",
+          body: `<b>This can't be undone.</b> ${esc(u.name)} (${esc(u.email || u.username || "")}, ${esc(ROLES[u.role])}) won't be able to sign in, and their profile, notifications${drafts ? `, ${drafts} unsubmitted draft${drafts === 1 ? "" : "s"}` : ""} and saved devices are removed${u.role === "evaluator" ? ". Their evaluation assignments are cleared" : ""}. The audit log keeps a record of this. They can register again later with the same email.`,
+          fields: [{ name: "reason", label: "Reason for deleting", type: "textarea", required: true }, { name: "confirm", label: `Type DELETE to confirm`, required: true }] });
+        if (!r) return;
+        if (r.confirm.trim() !== "DELETE") return toast("Type DELETE in capital letters to confirm.", "err");
+        b.disabled = true;
+        try { await db.deleteUser(user, u.id, r.reason); toast(`${u.name}'s account was deleted.`); fire(); } catch (e) { b.disabled = false; toast(e.message, "err"); }
       }));
       root.querySelectorAll("[data-status]").forEach((b) => b.addEventListener("click", async () => {
         const u = db.user(b.dataset.status); const to = u.status === "active" ? "suspended" : "active";

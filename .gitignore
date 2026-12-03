@@ -22,3 +22,4 @@ Thumbs.db
 !supabase/schema.sql
 !supabase/email-updates.sql
 !supabase/six-stage-workflow.sql
+!supabase/delete-accounts.sql

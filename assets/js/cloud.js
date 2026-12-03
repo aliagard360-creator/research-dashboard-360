@@ -1,7 +1,7 @@
 // Connected mode: keeps the app's in-memory records in sync with Supabase.
 // Reads what the signed-in person may see, sends each change back, and listens for live updates.
 // Every rule is enforced again by the database (see supabase/schema.sql), so the browser can't cheat.
-import { CONFIG } from "./config.js?v=202612011335";
+import { CONFIG } from "./config.js?v=202612030705";
 
 let sb = null;           // Supabase client
 let snap = {};           // last synced copy of each row, by collection
@@ -208,6 +208,10 @@ export const cloud = {
   async sendReset(email) {
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: this.siteUrl() });
     if (error) throw new Error(/rate/i.test(error.message) ? "Too many emails were sent. Wait a minute and try again." : error.message);
+  },
+  async deleteAccount(id, reason) {
+    const { error } = await sb.rpc("delete_account", { target: id, reason });
+    if (error) throw new Error(error.message);
   },
   async signOut(scope = "local") { try { await sb.auth.signOut({ scope }); } catch { /* already signed out */ } uid = null; },
 

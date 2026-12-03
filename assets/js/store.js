@@ -1,9 +1,9 @@
 // Data layer. Local mode keeps everything in this browser's localStorage.
 // Connected mode (config.js filled in) keeps the same records in Supabase through cloud.js.
-import { CONFIG, CLOUD } from "./config.js?v=202612011335";
-import { cloud } from "./cloud.js?v=202612011335";
-import { STATUSES, TERMINAL, MOVE_FIELDS, STAGE_FIELDS, LEGACY, adminMoves, majorDone, canon } from "./workflow.js?v=202612011335";
-export * from "./workflow.js?v=202612011335";
+import { CONFIG, CLOUD } from "./config.js?v=202612030705";
+import { cloud } from "./cloud.js?v=202612030705";
+import { STATUSES, TERMINAL, MOVE_FIELDS, STAGE_FIELDS, LEGACY, adminMoves, majorDone, canon } from "./workflow.js?v=202612030705";
+export * from "./workflow.js?v=202612030705";
 
 export const CATEGORIES = [
   { id: "AR", name: "Action Research", short: "Action Research", color: "#D93636", icon: "flask",
@@ -806,6 +806,25 @@ export const db = {
     this.log(actor.id, actor.id === id ? "Updated own profile" : "Updated user", "user", id);
     persist();
     return safe(u);
+  },
+  // Same rules as public.delete_account in the database.
+  async deleteUser(actor, id, reason) {
+    if (!["admin", "superadmin"].includes(actor.role)) throw new Error("Only an administrator can delete accounts.");
+    const s = load(), u = s.users.find((x) => x.id === id);
+    if (!u) throw new Error("This account no longer exists.");
+    if (u.id === actor.id) throw new Error("You cannot delete your own account.");
+    if (u.role === "superadmin") throw new Error("The Super Administrator account cannot be deleted.");
+    if (u.role === "admin" && actor.role !== "superadmin") throw new Error("Only the Super Administrator can delete an administrator account.");
+    if (!String(reason || "").trim()) throw new Error("Give a reason for deleting this account.");
+    const n = s.projects.filter((p) => p.owner_id === id && p.status !== "Draft").length;
+    if (n) throw new Error(`This person has ${n} submitted research record${n === 1 ? "" : "s"}, so the account cannot be deleted. Suspend it instead.`);
+    if (CLOUD) { await this.flush(); await cloud.deleteAccount(id, reason.trim()); await this.reload(); return; }
+    s.projects = s.projects.filter((p) => p.owner_id !== id);
+    s.projects.forEach((p) => { if (p.evaluator_id === id) p.evaluator_id = null; });
+    s.notifications = s.notifications.filter((x) => x.user_id !== id);
+    s.users = s.users.filter((x) => x.id !== id);
+    this.log(actor.id, "Deleted account", "user", id, `${u.name} (${u.email || u.username || "no email"}, ${u.role}): ${reason.trim()}`);
+    persist();
   },
   setUserStatus(actor, id, status) {
     const u = load().users.find((x) => x.id === id);
