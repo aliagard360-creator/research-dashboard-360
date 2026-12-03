@@ -1,19 +1,19 @@
 // RESEARCH DASHBOARD 360 — router, splash, sign-in, setup and registration.
-import { PREVIEW_MODE, CLOUD, CONFIG } from "./config.js?v=202612030730";
-import { icon } from "./icons.js?v=202612030730";
-import { db, passwordProblem } from "./store.js?v=202612030730";
-import { esc, toast, modal, attachStrength } from "./ui.js?v=202612030730";
-import { shell, bindShell, LOGO } from "./shell.js?v=202612030730";
-import { homeHtml, bindHome } from "./home.js?v=202612030730";
-import { projectsPage, projectDetail, repositoryPage, notificationsPage, calendarPage, settingsPage, helpPage } from "./pages.js?v=202612030730";
-import { profilePage } from "./profile.js?v=202612030730";
-import { schoolDirectory, schoolPage, publicSchoolHtml } from "./school.js?v=202612030730";
-import { teacherDashboard, wizardPage } from "./teacher.js?v=202612030730";
-import { adminDashboard, analyticsPage, queuePage, evaluationPage, workflowPage, monitoringPage, schoolsPage, usersPage, reportsPage, auditPage } from "./admin.js?v=202612030730";
-import { cmsPage } from "./cms.js?v=202612030730";
-import { categoryPage, publicCategoryHtml } from "./category.js?v=202612030730";
-import { installUx, afterNavigate } from "./ux.js?v=202612030730";
-import { privacyPage, guidePage } from "./info.js?v=202612030730";
+import { PREVIEW_MODE, CLOUD, CONFIG } from "./config.js?v=202612031246";
+import { icon } from "./icons.js?v=202612031246";
+import { db, passwordProblem } from "./store.js?v=202612031246";
+import { esc, toast, modal, attachStrength } from "./ui.js?v=202612031246";
+import { shell, bindShell, LOGO } from "./shell.js?v=202612031246";
+import { homeHtml, bindHome } from "./home.js?v=202612031246";
+import { projectsPage, projectDetail, repositoryPage, notificationsPage, calendarPage, settingsPage, helpPage } from "./pages.js?v=202612031246";
+import { profilePage } from "./profile.js?v=202612031246";
+import { schoolDirectory, schoolPage, publicSchoolHtml } from "./school.js?v=202612031246";
+import { teacherDashboard, wizardPage } from "./teacher.js?v=202612031246";
+import { adminDashboard, analyticsPage, queuePage, evaluationPage, workflowPage, monitoringPage, schoolsPage, usersPage, reportsPage, auditPage } from "./admin.js?v=202612031246";
+import { cmsPage } from "./cms.js?v=202612031246";
+import { categoryPage, publicCategoryHtml } from "./category.js?v=202612031246";
+import { installUx, afterNavigate } from "./ux.js?v=202612031246";
+import { privacyPage, guidePage } from "./info.js?v=202612031246";
 
 const app = document.getElementById("app");
 if (window.__rd360Framed) throw new Error("RESEARCH DASHBOARD 360 cannot be shown inside another website.");
@@ -393,7 +393,7 @@ function pendingPage(user) {
         <button type="button" class="btn btn-ghost" data-check>${icon("history")}Check status</button>
         <button type="button" class="btn btn-ghost" data-out>${icon("logout")}Sign out</button></div>
     </form>
-    <p class="small muted">While you wait, you can read about the research categories: <a href="#/category/AR">Action Research</a>, <a href="#/category/IGP">Income Generating Project</a>, <a href="#/category/INN">Innovation</a>.${school ? "" : ""}</p>
+    <p class="small muted">While you wait, you can read about the development initiatives: <a href="#/category/AR">Research</a>, <a href="#/category/IGP">Income Generating Project</a>, <a href="#/category/INN">Innovation</a>.${school ? "" : ""}</p>
   </div></div>`;
 }
 function bindPending(root, user) {

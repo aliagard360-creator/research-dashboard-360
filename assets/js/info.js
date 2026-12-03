@@ -1,7 +1,7 @@
 // Public information pages: Data Privacy Notice (#/privacy) and the Teacher User Guide (#/guide).
-import { icon } from "./icons.js?v=202612030730";
-import { esc } from "./ui.js?v=202612030730";
-import { CONFIG } from "./config.js?v=202612030730";
+import { icon } from "./icons.js?v=202612031246";
+import { esc } from "./ui.js?v=202612031246";
+import { CONFIG } from "./config.js?v=202612031246";
 
 const UPDATED = "November 21, 2026";
 const OFFICE = "District Research Office, Schools District of Aliaga";
@@ -106,14 +106,14 @@ export function guidePage(user) {
       `Add a short <b>bio</b> and your <b>research interests</b>. These save right away.`,
       `Changing your <b>name, position, school or photo</b> sends a request to an administrator. The change appears after it is approved.`,
     ]))}
-    ${sec("submit", 5, "Submit your research", `<p>Click <b>Submit New Research</b>. The form has six short steps, and your <b>draft saves automatically</b>, so you can stop and continue later.</p>
-      <div class="info-wizard">${[["Project identity", "Category, title, school year and co-researchers."], ["Research details", "Background, problem and objectives."], ["Methodology", "Design, participants, data gathering and ethics."], ["Classification", "Research agenda and funding."], ["Attachments", "Your proposal file (PDF or Word, up to 10 MB)."], ["Review and submit", "A checklist shows anything still missing."]].map(([t, d], i) => `<div><span>${i + 1}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>
-      <p>Choose the right <b>category</b>:</p>
-      <div class="info-cats"><span style="--c:#D93636"><b>Action Research</b>Studies that solve classroom or school problems.</span><span style="--c:#249653"><b>Income Generating Project</b>School-based projects that raise resources.</span><span style="--c:#3478D4"><b>Innovation</b>New strategies, tools or programs.</span></div>
-      <p>On the last step, tick the <b>declaration</b> that your proposal is original and that you have the needed consent; the <b>Submit research</b> button turns on. When you submit, you receive a <b>Research ID</b> (for example <span class="mono">RD360-2026-0001</span>). Keep it; it identifies your study in every report.</p>` +
+    ${sec("submit", 5, "Submit your research", `<p>Click <b>Submit New Research</b>. The form has three short steps, and your <b>draft saves automatically</b>, so you can stop and continue later.</p>
+      <div class="info-wizard">${[["Initiative details", "Title, category, type of research, proponents, school, School ID, school year and designated contact."], ["Attachments", "Your file (PDF, DOC or DOCX, up to 30 MB)."], ["Review and submit", "A checklist shows anything still missing."]].map(([t, d], i) => `<div><span>${i + 1}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>
+      <p>Choose the right <b>development initiative</b>. If you choose Research, also choose its type: <b>Action Research</b> or <b>Applied Research</b>.</p>
+      <div class="info-cats"><span style="--c:#D93636"><b>Research</b>Action research or applied research that solves classroom or school problems.</span><span style="--c:#249653"><b>Income Generating Project</b>School-based projects that raise resources.</span><span style="--c:#3478D4"><b>Innovation</b>New strategies, tools or programs.</span></div>
+      <p>On the last step, tick the <b>declaration</b> that your proposal is original and that you have the needed consent; the <b>Submit</b> button turns on. When you submit, you receive a <b>Research ID</b> (for example <span class="mono">RD360-2026-0001</span>). Keep it; it identifies your study in every report.</p>` +
       tip(`After submitting, you can't edit the study unless it is returned to you for revision. Check the Review step carefully.`))}
-    ${sec("track", 6, "Track your research", `<p>Open <b>My Research</b>, then choose a study to see its <b>tracking card</b>: which of the six stages are completed, the latest remarks and the next action. <b>Stage records</b> shows the dates, remarks and documents of each stage. You also get a <b>notification</b> (bell icon) whenever something changes. When the District Research Office moves your study to a new stage, you also get an <b>email</b> with the new status, any feedback, and a link to open your study.</p>
-      <div class="info-flow">${["Submission to District", "District screening and technical review", "District approval", "Submission to Division", "Division screening and technical review", "Division acceptance / approval"].map((s) => `<span>${esc(s)}</span>`).join(icon("chevron"))}</div>`)}
+    ${sec("track", 6, "Track your research", `<p>Open <b>My Research</b>, then choose a study to see its <b>tracking card</b>: which of the seven stages are completed, the latest remarks and the next action. <b>Stage records</b> shows the dates, remarks and documents of each stage. You also get a <b>notification</b> (bell icon) whenever something changes. When the District Research Office moves your study to a new stage, you also get an <b>email</b> with the new status, any feedback, and a link to open your study.</p>
+      <div class="info-flow">${["Submission to District", "District screening and technical review", "District approval", "Submission to Division", "Division screening and technical review", "Division acceptance", "Division approval"].map((s) => `<span>${esc(s)}</span>`).join(icon("chevron"))}</div>`)}
     ${sec("revise", 7, "Answer a revision", steps([
       `If your study is <b>Returned to Proponent</b>, open it and read the feedback. This can come from the District or from the Division.`,
       `Click <b>Revise and resubmit</b>, update the details, and upload the revised file in Attachments. Older versions are kept.`,

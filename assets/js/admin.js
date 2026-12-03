@@ -1,8 +1,8 @@
 // Administrator portal pages.
-import { icon } from "./icons.js?v=202612030730";
-import { db, CATEGORIES, catById, MAJOR_STAGES, AFTER_STAGES, ADMIN_TRANSITIONS, TERMINAL, ROLES, DISTRICT, DIVISION, DECIDED, IMPLEMENTING, DONE, NEGATIVE, adminMoves, isOverdue, nextAction, wasReturned, stageValue, STAGE_FIELDS } from "./store.js?v=202612030730";
-import { esc, fmtDate, fmtDateTime, relTime, statusBadge, catBadge, progressBar, deadlineCell, toast, modal, emptyState, hbar, donut, trend, downloadCSV } from "./ui.js?v=202612030730";
-import { FILTERS, matchStatus, doTransition, projectsPage } from "./pages.js?v=202612030730";
+import { icon } from "./icons.js?v=202612031246";
+import { db, CATEGORIES, catById, MAJOR_STAGES, AFTER_STAGES, ADMIN_TRANSITIONS, TERMINAL, ROLES, DISTRICT, DIVISION, DECIDED, IMPLEMENTING, DONE, NEGATIVE, adminMoves, isOverdue, nextAction, wasReturned, stageValue, STAGE_FIELDS } from "./store.js?v=202612031246";
+import { esc, fmtDate, fmtDateTime, relTime, statusBadge, catBadge, progressBar, deadlineCell, toast, modal, emptyState, hbar, donut, trend, downloadCSV } from "./ui.js?v=202612031246";
+import { FILTERS, matchStatus, doTransition, projectsPage } from "./pages.js?v=202612031246";
 
 const fire = () => window.dispatchEvent(new Event("rd360:render"));
 const refreshed = () => `<p class="chart-meta">Computed from ${db.projects().filter((p) => p.status !== "Draft").length} submitted records · refreshed ${fmtDateTime(new Date())}</p>`;
@@ -63,7 +63,7 @@ export function adminDashboard(user) {
     </section>
     <div class="charts">
       <section class="card"><div class="card-head"><h2>Submission trend</h2><span class="sub">Last 6 months</span></div>${trend(a.trend)}${refreshed()}</section>
-      <section class="card"><div class="card-head"><h2>Category distribution</h2><span class="sub">Click a segment to drill down</span></div>${donut(a.cats, "Projects")}${refreshed()}</section>
+      <section class="card"><div class="card-head"><h2>Development initiatives</h2><span class="sub">Click a segment to drill down</span></div>${donut(a.cats, "Projects")}${refreshed()}</section>
       <section class="card"><div class="card-head"><h2>Workflow stage distribution</h2><span class="sub">Current status of every record</span></div>${hbar(a.stages)}</section>
       <section class="card"><div class="card-head"><h2>School participation</h2><span class="sub">Projects per school</span></div>${hbar(a.schools)}</section>
     </div>
@@ -93,7 +93,7 @@ export function analyticsPage(user, q) {
   const sel = (name, value, opts) => `<select name="${name}">${opts.map(([v, l]) => `<option value="${v}" ${String(v) === value ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
   return {
     title: "District Analytics",
-    html: `<section class="card"><form class="toolbar" data-af>${sel("cat", cat, [["", "All categories"], ...CATEGORIES.map((c) => [c.id, c.name])])}${sel("type", type, [["", "All school types"], ["Elementary", "Elementary"], ["Secondary", "Secondary"]])}${sel("year", year, [["", "All years"], ...years.map((y) => [y, y])])}<span class="small muted">Reporting period: ${year || "all years"} · ${rows.length} records</span></form></section>
+    html: `<section class="card"><form class="toolbar" data-af>${sel("cat", cat, [["", "All initiatives"], ...CATEGORIES.map((c) => [c.id, c.name])])}${sel("type", type, [["", "All school types"], ["Elementary", "Elementary"], ["Secondary", "Secondary"]])}${sel("year", year, [["", "All years"], ...years.map((y) => [y, y])])}<span class="small muted">Reporting period: ${year || "all years"} · ${rows.length} records</span></form></section>
     <section class="kpi-grid">
       <div class="kpi k-sky"><span class="lbl">Records in scope</span><span class="val">${rows.length}</span><span class="foot">Current count</span></div>
       <div class="kpi k-mint"><span class="lbl">Completion rate</span><span class="val">${rows.length ? Math.round((done.length / rows.length) * 100) : 0}%</span><span class="foot">${done.length} completed of ${rows.length}</span></div>
@@ -103,7 +103,7 @@ export function analyticsPage(user, q) {
     </section>
     <div class="charts">
       <section class="card"><div class="card-head"><h2>Submission trend</h2><span class="sub">Last 6 months</span></div>${trend(a.trend)}${refreshed()}</section>
-      <section class="card"><div class="card-head"><h2>Category mix</h2></div>${donut(a.cats, "Projects")}</section>
+      <section class="card"><div class="card-head"><h2>Development initiatives mix</h2></div>${donut(a.cats, "Projects")}</section>
       <section class="card"><div class="card-head"><h2>Workflow analytics</h2><span class="sub">Counts by stage</span></div>${hbar(a.stages)}</section>
       <section class="card"><div class="card-head"><h2>School analytics</h2><span class="sub">Submissions per school</span></div>${hbar(a.schools)}</section>
     </div>`,
@@ -162,8 +162,8 @@ export function evaluationPage(user) {
 export function workflowPage() {
   return {
     title: "Workflow Management",
-    html: `<div class="notice">${icon("info")}<span>Current workflow template: <b>Six-stage District to Division workflow</b>. Editing stages, deadlines and notification rules will be added in a later update; changes will be versioned so active projects keep the template they started with.</span></div>
-    <section class="card"><div class="card-head"><h2>Six major stages</h2><span class="sub">From submission to the Division's decision</span></div>
+    html: `<div class="notice">${icon("info")}<span>Current workflow template: <b>Seven-stage District to Division workflow</b>. Editing stages, deadlines and notification rules will be added in a later update; changes will be versioned so active projects keep the template they started with.</span></div>
+    <section class="card"><div class="card-head"><h2>Seven major stages</h2><span class="sub">From submission to the Division's decision</span></div>
       <ol class="flow6">${MAJOR_STAGES.map((s, i) => `<li style="--sc:${s.color}"><span class="flow-n">0${i + 1}</span><span><b>${esc(s.name)}</b><small>${esc(s.sub)}</small></span></li>`).join("")}</ol></section>
     <section class="card"><div class="card-head"><h2>After the Division's decision</h2><span class="sub">Dashed = only when applicable</span></div>
       <div class="lifecycle">${AFTER_STAGES.map((s, i) => `<div class="step ${s.cond ? "cond" : ""}"><div class="num">${i + 1}</div><div class="lbl">${esc(s.name)}</div>${s.cond ? '<div class="cond-note">when applicable</div>' : ""}</div>`).join("")}</div></section>
@@ -410,13 +410,13 @@ const REPORTS = {
     row: (p) => [p.research_id, p.title, catById(p.category).name, db.user(p.owner_id)?.name, db.school(p.school_id)?.name, p.status, fmtDate(p.submitted_at), fmtDate(p.deadline)] },
   overdue: { name: "Overdue report", filter: isOverdue, cols: ["Research ID", "Title", "School", "Status", "Deadline", "Next action"],
     row: (p) => [p.research_id, p.title, db.school(p.school_id)?.name, p.status, fmtDate(p.deadline), nextAction(p, "admin")] },
-  division: { name: "Division endorsement report", filter: (p) => DIVISION.includes(p.status) || p.stages?.s4, cols: ["Research Tracking ID", "Title", "School", "Status", "Date endorsed", "Transmittal no.", "Division decision", "Decision date"],
-    row: (p) => { const g = (s, k) => stageValue(p, s, STAGE_FIELDS[s].fields.find((f) => f.k === k)); return [p.research_id, p.title, db.school(p.school_id)?.name, p.status, g("s4", "date"), g("s4", "number"), g("s6", "decision"), g("s6", "date")]; } },
+  division: { name: "Division endorsement report", filter: (p) => DIVISION.includes(p.status) || p.stages?.s4, cols: ["Research Tracking ID", "Title", "School", "Status", "Date endorsed", "Transmittal no.", "Date accepted", "Division decision", "Date approved"],
+    row: (p) => { const g = (s, k) => stageValue(p, s, STAGE_FIELDS[s].fields.find((f) => f.k === k)); return [p.research_id, p.title, db.school(p.school_id)?.name, p.status, g("s4", "date"), g("s4", "number"), g("s6", "date"), g("s7", "decision"), g("s7", "date")]; } },
   implementation: { name: "Implementation report", filter: (p) => [...DECIDED, ...IMPLEMENTING].includes(p.status), cols: ["Research ID", "Title", "School", "Status", "Deadline"],
     row: (p) => [p.research_id, p.title, db.school(p.school_id)?.name, p.status, fmtDate(p.deadline)] },
   repository: { name: "Repository inventory", filter: (p) => ["Completed", "Published", "Archived"].includes(p.status), cols: ["Research ID", "Title", "Author", "School", "Theme", "Year", "Status"],
     row: (p) => [p.research_id, p.title, db.user(p.owner_id)?.name, db.school(p.school_id)?.name, p.agenda, new Date(p.submitted_at).getFullYear(), p.status] },
-  schools: { name: "School research profiles", school: true, cols: ["School", "Type", "Total", "Action Research", "IGP", "Innovation", "Completed", "Active"] },
+  schools: { name: "School research profiles", school: true, cols: ["School", "Type", "Total", "Research", "IGP", "Innovation", "Completed", "Active"] },
 };
 export function reportsPage(user, q) {
   const type = q.get("r") || "register", cat = q.get("cat") || "";
@@ -431,7 +431,7 @@ export function reportsPage(user, q) {
     title: "Reports and Exports",
     html: `<section class="card stack"><form class="toolbar" data-rf>
       <select name="r" aria-label="Report">${Object.entries(REPORTS).map(([k, v]) => `<option value="${k}" ${k === type ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select>
-      <select name="cat" aria-label="Category"><option value="">All categories</option>${CATEGORIES.map((c) => `<option value="${c.id}" ${c.id === cat ? "selected" : ""}>${c.name}</option>`).join("")}</select>
+      <select name="cat" aria-label="Category"><option value="">All initiatives</option>${CATEGORIES.map((c) => `<option value="${c.id}" ${c.id === cat ? "selected" : ""}>${c.name}</option>`).join("")}</select>
       <div class="row" style="margin-left:auto"><button type="button" class="btn btn-ghost btn-sm" data-print>${icon("file")}Print / PDF</button><button type="button" class="btn btn-primary btn-sm" data-csv>${icon("download")}Download CSV (Excel)</button></div></form>
       <div><h2 style="font-size:18px">${esc(R.name)}</h2><p class="small muted">Scope: Schools District of Aliaga · Category: ${esc(cat ? catById(cat).name : "All")} · Generated ${fmtDateTime(stamp)} by ${esc(user.name)} · For official use only</p></div>
       ${data.length ? `<div class="table-wrap"><table><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${data.map((r) => `<tr>${r.map((v) => `<td class="small">${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : emptyState("No records for this report", "Change the report type or category.")}</section>`,

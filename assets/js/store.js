@@ -1,13 +1,13 @@
 // Data layer. Local mode keeps everything in this browser's localStorage.
 // Connected mode (config.js filled in) keeps the same records in Supabase through cloud.js.
-import { CONFIG, CLOUD } from "./config.js?v=202612030730";
-import { cloud } from "./cloud.js?v=202612030730";
-import { STATUSES, TERMINAL, MOVE_FIELDS, STAGE_FIELDS, LEGACY, adminMoves, majorDone, canon } from "./workflow.js?v=202612030730";
-export * from "./workflow.js?v=202612030730";
+import { CONFIG, CLOUD } from "./config.js?v=202612031246";
+import { cloud } from "./cloud.js?v=202612031246";
+import { STATUSES, TERMINAL, MOVE_FIELDS, STAGE_FIELDS, STAGE_COUNT, LEGACY, adminMoves, majorDone, canon } from "./workflow.js?v=202612031246";
+export * from "./workflow.js?v=202612031246";
 
 export const CATEGORIES = [
-  { id: "AR", name: "Action Research", short: "Action Research", color: "#D93636", icon: "flask",
-    desc: "Classroom and school-based studies that solve immediate teaching and learning problems." },
+  { id: "AR", name: "Research", short: "Research", color: "#D93636", icon: "flask",
+    desc: "Action research and applied research that solve teaching, learning and school problems." },
   { id: "IGP", name: "Income Generating Project", short: "IGP", color: "#249653", icon: "coins",
     desc: "School-based enterprise projects that generate resources to support school programs." },
   { id: "INN", name: "Innovation", short: "Innovation", color: "#3478D4", icon: "bulb",
@@ -17,7 +17,8 @@ export const catById = (id) => CATEGORIES.find((c) => c.id === id) || CATEGORIES
 
 const daysFor = (status) => STATUSES[status]?.days;
 
-export const RESEARCH_TYPES = ["Action Research", "Basic Research", "Policy Research", "Innovation Study", "School-based Enterprise"];
+// a Research initiative is either of these (asked only when the category is Research)
+export const RESEARCH_TYPES = ["Action Research", "Applied Research"];
 export const AGENDA = [
   "Teaching and Learning", "Child Protection", "Human Resource Development", "Governance",
   "Inclusive Education", "Disaster Risk Reduction and Management", "Gender and Development", "Other",
@@ -26,10 +27,10 @@ export const FUNDING = ["Self-funded", "School MOOE", "Basic Education Research 
 export const ROLES = { teacher: "Teacher / Researcher", evaluator: "Evaluator", admin: "Research Administrator", superadmin: "Super Administrator" };
 
 /* ---------------- progress helpers ---------------- */
-// Progress = major stages completed out of six (null when closed).
+// Progress = major stages completed out of seven (null when closed).
 export function progressOf(p) {
   if (p.status === "Rejected" || p.status === "Withdrawn") return null;
-  return Math.round((majorDone(p) / 6) * 100);
+  return Math.round((majorDone(p) / STAGE_COUNT) * 100);
 }
 export function isOverdue(p) {
   if (!p.deadline || p.status === "Draft" || TERMINAL.includes(p.status) || p.status === "Completed" || p.status === "Published") return false;
@@ -683,7 +684,7 @@ export const db = {
     s.projects = s.projects.filter((x) => x.id !== id);
     persist();
   },
-  transition(admin, id, to, reason, feedbackText, emailTeacher = true, stageData = null) {
+  transition(admin, id, to, reason, feedbackText, emailTeacher = true, stageData = null, returnFile = null) {
     if (!["admin", "superadmin"].includes(admin.role)) throw new Error("Not authorized.");
     const p = load().projects.find((x) => x.id === id);
     if (!p) throw new Error("Project not found.");
@@ -694,9 +695,12 @@ export const db = {
     p.email_teacher = !!emailTeacher; // read by the database when it queues the email (supabase/email-updates.sql)
     p.deadline = daysFor(to) ? daysFrom(now(), daysFor(to)) : null;
     if (stageData && MOVE_FIELDS[to]) this.putStage(p, MOVE_FIELDS[to][0], stageData);
-    p.history.push({ at: now(), actor: admin.id, action: `Moved to ${to}`, from, to, note: reason });
+    const at = now();
+    p.history.push({ at, actor: admin.id, action: `Moved to ${to}`, from, to, note: reason });
+    // the corrected / commented file given back to the researcher with a return for revision
+    if (returnFile && to === "Returned to Proponent") this.putStage(p, "rv", { files: [...(p.stages?.rv?.files || []), { ...returnFile, at, by: admin.id }] });
     if (feedbackText) p.feedback.push({ at: now(), by: admin.id, text: feedbackText });
-    this.notify(p.owner_id, `${p.research_id}: status changed to "${to}".${feedbackText ? " New feedback is available." : ""}`, p.id);
+    this.notify(p.owner_id, `${p.research_id}: status changed to "${to}".${feedbackText ? " New feedback is available." : ""}${returnFile && to === "Returned to Proponent" ? " A file with corrections was given back to you." : ""}`, p.id);
     this.log(admin.id, `Status ${from} → ${to}`, "project", p.id, reason);
     persist();
     return p;

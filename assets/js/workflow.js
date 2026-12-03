@@ -1,5 +1,5 @@
-// The six-stage District → Division workflow: statuses, allowed moves and what each stage records.
-// The database enforces the same moves (supabase/six-stage-workflow.sql).
+// The seven-stage District → Division workflow: statuses, allowed moves and what each stage records.
+// The database enforces the same moves (supabase/seven-stage-update.sql).
 
 export const MAJOR_STAGES = [
   { key: "s1", name: "Submission to District", sub: "Research proposal received", color: "#64748B" },
@@ -7,9 +7,13 @@ export const MAJOR_STAGES = [
   { key: "s3", name: "District Approval", sub: "Approved for division endorsement", color: "#0F9488" },
   { key: "s4", name: "Submission to Division", sub: "Officially endorsed to the SDO", color: "#64748B" },
   { key: "s5", name: "Division Screening and Technical Review", sub: "Evaluation and validation", color: "#2563EB" },
-  { key: "s6", name: "Division Acceptance / Approval", sub: "Official research decision", color: "#15803D" },
+  { key: "s6", name: "Division Acceptance", sub: "Accepted by the Schools Division Office", color: "#0F9488" },
+  { key: "s7", name: "Division Approval", sub: "Official research approval", color: "#15803D" },
 ];
-// What comes after the Division decision (not counted in the six).
+export const STAGE_COUNT = MAJOR_STAGES.length;
+// short names for the small stage tracker on project cards
+export const STAGE_SHORT = ["Submitted", "District review", "District approval", "To Division", "Division review", "Accepted", "Approved"];
+// What comes after the Division decision (not counted in the seven).
 export const AFTER_STAGES = [
   { key: "implementation", name: "Implementation and Monitoring" },
   { key: "final", name: "Final Evaluation" },
@@ -35,14 +39,14 @@ export const STATUSES = {
   "Under Division Technical Review": { group: "under", level: "division", done: 4, text: "Research proposal is currently undergoing technical evaluation at the Division level.", next: ["Await technical review results and comply with recommendations, if any", "Record the division review result"] },
   "Returned to District": { group: "returned", level: "division", done: 4, days: 7, text: "The Division returned your research to the District with recommendations.", next: ["Await instructions from the District Research Office", "Send the revisions to the researcher, or resubmit to the Division"] },
   "Resubmitted to Division": { group: "recv", level: "division", done: 4, text: "Your revised research was resubmitted to the Schools Division Office.", next: ["Await the Division's review of the revision", "Record the Division's next action"] },
-  "Division Accepted": { group: "okay", level: "division", done: 6, text: "Congratulations! The Schools Division Office accepted your research.", next: ["Prepare for implementation", "Record division approval or start implementation"] },
-  "Division Approved": { group: "okay", level: "division", done: 6, text: "Congratulations! The Schools Division Office approved your research.", next: ["Start implementation", "Confirm implementation start"] },
-  "Ongoing Implementation": { group: "ongoing", done: 6, after: true, days: 90, text: "Your research is now in implementation.", next: ["Post milestone updates", "Monitor implementation"] },
-  "For Final Evaluation": { group: "ongoing", done: 6, after: true, days: 14, text: "Your research is ready for final evaluation.", next: ["Submit completion evidence", "Conduct final evaluation"] },
-  "For Dissemination": { group: "ongoing", done: 6, after: true, days: 30, text: "Your research is set for dissemination.", next: ["Disseminate findings", "Record dissemination"] },
-  "Published": { group: "done", done: 6, after: true, text: "Your research is now published in the district repository.", next: ["Published", "Archive to repository"] },
-  "Completed": { group: "done", done: 6, after: true, text: "Congratulations! Your research is completed.", next: ["Completed", "Archive to repository"] },
-  "Archived": { group: "done", done: 6, after: true, text: "Your research record is in the district repository.", next: ["Archived in repository", "Archived in repository"] },
+  "Division Accepted": { group: "okay", level: "division", done: 6, text: "Congratulations! The Schools Division Office accepted your research.", next: ["Await the Division's approval", "Record the Division's approval"] },
+  "Division Approved": { group: "okay", level: "division", done: 7, text: "Congratulations! The Schools Division Office approved your research.", next: ["Start implementation", "Confirm implementation start"] },
+  "Ongoing Implementation": { group: "ongoing", done: 7, after: true, days: 90, text: "Your research is now in implementation.", next: ["Post milestone updates", "Monitor implementation"] },
+  "For Final Evaluation": { group: "ongoing", done: 7, after: true, days: 14, text: "Your research is ready for final evaluation.", next: ["Submit completion evidence", "Conduct final evaluation"] },
+  "For Dissemination": { group: "ongoing", done: 7, after: true, days: 30, text: "Your research is set for dissemination.", next: ["Disseminate findings", "Record dissemination"] },
+  "Published": { group: "done", done: 7, after: true, text: "Your research is now published in the district repository.", next: ["Published", "Archive to repository"] },
+  "Completed": { group: "done", done: 7, after: true, text: "Congratulations! Your research is completed.", next: ["Completed", "Archive to repository"] },
+  "Archived": { group: "done", done: 7, after: true, text: "Your research record is in the district repository.", next: ["Archived in repository", "Archived in repository"] },
   "Rejected": { group: "stop", done: null, text: "Your research was not approved. Open it on the website to see the reason.", next: ["Closed: rejected", "Closed: rejected"] },
   "Withdrawn": { group: "stop", done: null, text: "This research was withdrawn.", next: ["Closed: withdrawn", "Closed: withdrawn"] },
 };
@@ -58,18 +62,18 @@ export const NEGATIVE = ["Rejected", "Returned to Proponent", "Returned to Distr
 
 // Allowed administrator moves.
 export const ADMIN_TRANSITIONS = {
-  "Received by District": ["Under District Screening"],
+  "Received by District": ["Under District Screening", "Returned to Proponent"],
   "Under District Screening": ["Under District Technical Review", "Returned to Proponent", "Rejected"],
   "Under District Technical Review": ["District Approved", "Returned to Proponent", "Rejected"],
-  "Resubmitted to District": ["Under District Technical Review", "Resubmitted to Division", "For Final Evaluation"],
-  "District Approved": ["Endorsed to Division"],
+  "Resubmitted to District": ["Under District Screening", "Under District Technical Review", "Returned to Proponent", "Resubmitted to Division", "For Final Evaluation"],
+  "District Approved": ["Endorsed to Division", "Returned to Proponent"],
   "Endorsed to Division": ["Received by Division"],
   "Received by Division": ["Under Division Screening"],
   "Under Division Screening": ["Under Division Technical Review", "Returned to District", "Rejected"],
   "Under Division Technical Review": ["Division Accepted", "Division Approved", "Returned to District", "Rejected"],
   "Returned to District": ["Returned to Proponent", "Resubmitted to Division"],
   "Resubmitted to Division": ["Under Division Screening", "Under Division Technical Review"],
-  "Division Accepted": ["Division Approved", "Ongoing Implementation"],
+  "Division Accepted": ["Division Approved", "Returned to District", "Rejected"],
   "Division Approved": ["Ongoing Implementation"],
   "Ongoing Implementation": ["For Final Evaluation"],
   "For Final Evaluation": ["Completed", "For Dissemination", "Returned to Proponent"],
@@ -78,7 +82,7 @@ export const ADMIN_TRANSITIONS = {
   "Completed": ["Archived"],
 };
 
-// Names used before the six-stage workflow; old history entries still carry them.
+// Names used before the six- and seven-stage workflow; old history entries still carry them.
 export const LEGACY = {
   "Submitted": "Received by District", "Under Initial Screening": "Under District Screening", "Under Technical Review": "Under District Technical Review",
   "Returned for Revision": "Returned to Proponent", "Revision Resubmitted": "Resubmitted to District", "Pending Ethics Review": "Under District Technical Review",
@@ -97,9 +101,9 @@ export function adminMoves(p) {
   const all = ADMIN_TRANSITIONS[p.status] || [];
   if (p.status !== "Resubmitted to District") return all;
   const from = before(p, "Returned to Proponent");
-  if (from === "Returned to District") return ["Resubmitted to Division", "Under District Technical Review"];
-  if (from === "For Final Evaluation") return ["For Final Evaluation"];
-  return ["Under District Technical Review"];
+  if (from === "Returned to District") return ["Resubmitted to Division", "Under District Technical Review", "Returned to Proponent"];
+  if (from === "For Final Evaluation") return ["For Final Evaluation", "Returned to Proponent"];
+  return ["Under District Screening", "Under District Technical Review", "Returned to Proponent"];
 }
 export function majorDone(p, status = p.status, depth = 0) {
   const s = STATUSES[status];
@@ -115,8 +119,8 @@ export function majorDone(p, status = p.status, depth = 0) {
 export function stageStates(p) {
   const n = majorDone(p), st = STATUSES[p.status] || {};
   const closed = ["Rejected", "Withdrawn"].includes(p.status);
-  const skipped = n === 6 && st.after && !everIn(p, DIVISION);
-  const waiting = ["Received by District", "District Approved", "Received by Division"].includes(p.status); // the next stage hasn't started
+  const skipped = n === STAGE_COUNT && st.after && !everIn(p, DIVISION);
+  const waiting = ["Received by District", "District Approved", "Received by Division", "Division Accepted"].includes(p.status); // the next stage hasn't started
   return MAJOR_STAGES.map((s, i) => {
     let state = "pending";
     if (i < n) state = skipped && i >= 3 ? "none" : "done";
@@ -173,7 +177,11 @@ export const STAGE_FIELDS = {
     docs: [["matrix", "Compliance / action taken matrix"], ["manuscript", "Revised manuscript"]],
   },
   s6: {
-    fields: [{ k: "decision", label: "Final decision", type: "select", options: ["", "Accepted", "Approved", "Not approved"] }, { k: "date", label: "Date accepted or approved", type: "date", auto: ["Division Approved", "Division Accepted"] }],
+    fields: [{ k: "date", label: "Date accepted", type: "date", auto: ["Division Accepted"] }, { k: "remarks", label: "Acceptance remarks", type: "textarea" }],
+    docs: [["acceptance", "Acceptance document"]],
+  },
+  s7: {
+    fields: [{ k: "decision", label: "Final decision", type: "select", options: ["", "Approved", "Not approved"] }, { k: "date", label: "Date approved", type: "date", auto: ["Division Approved"] }],
     docs: [["approval", "Official approval document"], ["manuscript", "Approved manuscript"]],
   },
 };
@@ -182,7 +190,7 @@ export const MOVE_FIELDS = {
   "District Approved": ["s3", ["date", "authority"]],
   "Endorsed to Division": ["s4", ["date", "number"]],
   "Division Accepted": ["s6", ["date"]],
-  "Division Approved": ["s6", ["date"]],
+  "Division Approved": ["s7", ["date"]],
 };
 const ymd = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 export const today = () => ymd(new Date());
@@ -190,9 +198,20 @@ export function stageValue(p, key, f) {
   const v = p.stages?.[key]?.[f.k];
   if (v) return v;
   for (const st of f.auto || []) { const h = newestFirst(p).find((x) => x.to && canon(x.to) === st); if (h) return ymd(h.at); }
-  if (key === "s6" && f.k === "decision") {
-    const last = newestFirst(p).map((h) => h.to).find((t) => DECIDED.includes(t));
-    return last === "Division Approved" ? "Approved" : last ? "Accepted" : p.status === "Rejected" && majorDone(p) >= 4 ? "Not approved" : "";
+  if (key === "s7" && f.k === "decision") {
+    if (everIn(p, ["Division Approved"])) return "Approved";
+    return p.status === "Rejected" && majorDone(p) >= 4 ? "Not approved" : "";
   }
   return "";
+}
+
+/* ---------------- files given back for revision ---------------- */
+// Administrators attach the corrected / commented file when they return a study; stored under stages.rv (administrators only).
+export const returnedFiles = (p) => p.stages?.rv?.files || [];
+// the newest return to the researcher: reason, revision items and the files that came with it
+export function latestReturn(p) {
+  const d = decisions(p).find((x) => canon(x.to) === "Returned to Proponent");
+  if (!d) return null;
+  const files = returnedFiles(p).filter((f) => Math.abs(new Date(f.uploaded_at) - new Date(d.at)) < 600000 || f.at === d.at);
+  return { ...d, files };
 }

@@ -1,16 +1,16 @@
-// Immersive, interactive page for each research category (Action Research, IGP, Innovation).
+// Immersive, interactive page for each development initiative (Research, IGP, Innovation).
 // Shown publicly at #/category/<ID> and inside the portals at #/t/category/<ID> and #/a/category/<ID>.
-import { icon } from "./icons.js?v=202612030730";
-import { db, CATEGORIES, catById, isOverdue } from "./store.js?v=202612030730";
-import { esc, fmtDate, toast } from "./ui.js?v=202612030730";
-import { LOGO } from "./shell.js?v=202612030730";
-import { projectCard } from "./pages.js?v=202612030730";
+import { icon } from "./icons.js?v=202612031246";
+import { db, CATEGORIES, catById, isOverdue } from "./store.js?v=202612031246";
+import { esc, fmtDate, toast } from "./ui.js?v=202612031246";
+import { LOGO } from "./shell.js?v=202612031246";
+import { projectCard } from "./pages.js?v=202612031246";
 
 /* ---------- content for each category ---------- */
 export const CAT_CONTENT = {
   AR: {
-    tagline: "Solve a real problem in your own classroom.",
-    intro: "Action Research is a cycle: you notice a learning problem, try a planned intervention, gather evidence and reflect on what changed. It's the most common study teachers in the district carry out.",
+    tagline: "Solve a real problem in your classroom or school.",
+    intro: "Research comes in two types. Action Research is a cycle: you notice a learning problem, try a planned intervention, gather evidence and reflect on what changed. Applied Research studies a practical school or community question and uses the findings to improve programs and decisions. When you submit, choose which type yours is.",
     who: ["Classroom teachers", "Master teachers", "School heads", "Learning support staff"],
     steps: [
       ["Identify the problem", "Pick one specific, observable problem in your class or school, such as low reading fluency in one section. Gather baseline evidence so you can measure change later."],
@@ -81,7 +81,7 @@ export function categoryPage(portal, user, id) {
   let prep = [];
   try { prep = JSON.parse(localStorage.getItem(prepKey) || "[]"); } catch { /* ignore */ }
 
-  const switcher = `<nav class="cat-switch" aria-label="Research categories">${CATEGORIES.map((c) => `<a href="${portal ? `#/${portal}/category/${c.id}` : `#/category/${c.id}`}" style="--c:${c.color}" class="${c.id === cat.id ? "on" : ""}" ${c.id === cat.id ? 'aria-current="page"' : ""}>${icon(c.icon)}<span>${esc(c.name)}</span></a>`).join("")}</nav>`;
+  const switcher = `<nav class="cat-switch" aria-label="Development initiatives">${CATEGORIES.map((c) => `<a href="${portal ? `#/${portal}/category/${c.id}` : `#/category/${c.id}`}" style="--c:${c.color}" class="${c.id === cat.id ? "on" : ""}" ${c.id === cat.id ? 'aria-current="page"' : ""}>${icon(c.icon)}<span>${esc(c.name)}</span></a>`).join("")}</nav>`;
 
   const tool = {
     cycle: `<section class="reveal cat-panel"><div class="cat-panel-head"><h2>The action research cycle</h2><p class="muted">Tap a stage. The cycle repeats: what you learn becomes the next problem to solve.</p></div>
@@ -113,7 +113,7 @@ export function categoryPage(portal, user, id) {
     ${switcher}
     <section class="cat-hero">
       <div class="cat-hero-txt">
-        <span class="cat-kicker">${icon(cat.icon)} Research category</span>
+        <span class="cat-kicker">${icon(cat.icon)} Development initiative</span>
         <h1>${esc(cat.name)}</h1>
         <p class="cat-tag">${esc(k.tagline)}</p>
         <p class="cat-intro">${esc(k.intro)}</p>
@@ -155,7 +155,7 @@ export function categoryPage(portal, user, id) {
         <div class="row span-2">${isTeacher ? `<button class="btn btn-cat">${icon("send")}Start submission with this</button>` : user ? `<span class="small muted">Only teacher accounts can start submissions.</span>` : `<a class="btn btn-cat" href="#/login/teacher">Sign in to continue</a>`}</div>
       </form></section>
 
-    <section class="reveal cat-panel"><div class="cat-panel-head"><h2>Not sure this is the right category?</h2><p class="muted">Answer one question.</p></div>
+    <section class="reveal cat-panel"><div class="cat-panel-head"><h2>Not sure this is the right initiative?</h2><p class="muted">Answer one question.</p></div>
       <div class="quiz"><p><b>What is your project mainly about?</b></p><div class="row">
         <button type="button" class="btn btn-ghost" data-quiz="AR">Solving a learning problem in my class</button>
         <button type="button" class="btn btn-ghost" data-quiz="IGP">Earning income for school programs</button>
@@ -166,7 +166,7 @@ export function categoryPage(portal, user, id) {
 
   return {
     title: cat.name,
-    crumbs: [["Research categories", portal ? `#/${portal}/category/${cat.id}` : "#/"]],
+    crumbs: [["Development Initiatives", portal ? `#/${portal}/category/${cat.id}` : "#/"]],
     html,
     bind(root) { bindCategory(root, cat, k, portal, isTeacher, prepKey); },
   };

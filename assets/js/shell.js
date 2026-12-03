@@ -1,8 +1,8 @@
 // Application shell: sidebar, top bar with breadcrumbs, mobile bottom navigation,
 // notification drawer and profile menu.
-import { icon } from "./icons.js?v=202612030730";
-import { db, ROLES } from "./store.js?v=202612030730";
-import { esc, avatar, relTime } from "./ui.js?v=202612030730";
+import { icon } from "./icons.js?v=202612031246";
+import { db, ROLES } from "./store.js?v=202612031246";
+import { esc, avatar, relTime } from "./ui.js?v=202612031246";
 
 export const LOGO = "assets/img/aliaga-seal.png";
 
@@ -14,8 +14,8 @@ export const NAV = {
     { k: "submit", label: "Submit New Research", icon: "plus" },
     { k: "repository", label: "Research Repository", icon: "library" },
     { k: "schools", label: "School Directory", icon: "school" },
-    { group: "Research categories" },
-    { k: "category/AR", label: "Action Research", color: "#D93636" },
+    { group: "Development Initiatives" },
+    { k: "category/AR", label: "Research", color: "#D93636" },
     { k: "category/IGP", label: "Income Generating Project", color: "#249653" },
     { k: "category/INN", label: "Innovation", color: "#3478D4" },
     { group: "Stay on track" },
@@ -37,8 +37,8 @@ export const NAV = {
     { k: "workflow", label: "Workflow Management", icon: "workflow", roles: ["admin", "superadmin"] },
     { k: "monitoring", label: "Research Monitoring", icon: "activity", roles: ["admin", "superadmin"] },
     { k: "repository", label: "Repository Management", icon: "library", roles: ["admin", "superadmin"] },
-    { group: "Research categories" },
-    { k: "category/AR", label: "Action Research", color: "#D93636", roles: ["admin", "superadmin"] },
+    { group: "Development Initiatives" },
+    { k: "category/AR", label: "Research", color: "#D93636", roles: ["admin", "superadmin"] },
     { k: "category/IGP", label: "Income Generating Project", color: "#249653", roles: ["admin", "superadmin"] },
     { k: "category/INN", label: "Innovation", color: "#3478D4", roles: ["admin", "superadmin"] },
     { group: "Website" },

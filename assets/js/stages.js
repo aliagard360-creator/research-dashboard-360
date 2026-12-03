@@ -1,8 +1,8 @@
-// "Stage records" tab: what each of the six stages records. Administrators edit; the researcher and evaluator read.
-import { icon } from "./icons.js?v=202612030730";
-import { db, catById, stageStates, STATE_LABEL, STAGE_FIELDS, CHECKLIST, stageValue, wasReturned, canon } from "./store.js?v=202612030730";
-import { PREVIEW_MODE } from "./config.js?v=202612030730";
-import { esc, fmtDate, toast, modal } from "./ui.js?v=202612030730";
+// "Stage records" tab: what each of the seven stages records. Administrators edit; the researcher and evaluator read.
+import { icon } from "./icons.js?v=202612031246";
+import { db, catById, stageStates, STATE_LABEL, STAGE_FIELDS, CHECKLIST, stageValue, wasReturned, canon } from "./store.js?v=202612031246";
+import { PREVIEW_MODE } from "./config.js?v=202612031246";
+import { esc, fmtDate, toast, modal } from "./ui.js?v=202612031246";
 
 const MAX_MB = 10;
 const ALLOWED = [".pdf", ".doc", ".docx", ".jpg", ".jpeg", ".png"];
@@ -17,8 +17,8 @@ function fileRow(f, remove = "") {
 
 function stageBody(p, key, canEdit) {
   if (key === "s1") {
-    return `<dl>${row("Research Tracking ID", `<span class="mono">${esc(p.research_id || "")}</span>`)}${row("Research title", esc(p.title))}${row("Proponent/s", esc([db.user(p.owner_id)?.name, p.team].filter(Boolean).join(", ")))}
-      ${row("School", esc(db.school(p.school_id)?.name))}${row("Research category", esc(catById(p.category).name))}${row("Date submitted", p.submitted_at ? fmtDate(p.submitted_at) : "")}</dl>
+    return `<dl>${row("Research Tracking ID", `<span class="mono">${esc(p.research_id || "")}</span>`)}${row("Research title", esc(p.title))}${row("Proponent/s", esc(p.team ? p.team.split(/\n+/).filter(Boolean).join(", ") : db.user(p.owner_id)?.name))}
+      ${row("School", esc(db.school(p.school_id)?.name))}${row("Development initiative", esc(catById(p.category).name + (p.category === "AR" && p.research_type ? ` · ${p.research_type}` : "")))}${row("Date submitted", p.submitted_at ? fmtDate(p.submitted_at) : "")}</dl>
       <small class="track-lv">Uploaded proposal and appendices</small><div class="file-list">${(p.files || []).map((f) => fileRow(f)).join("") || `<p class="small muted">No files.</p>`}</div>`;
   }
   const def = STAGE_FIELDS[key], rec = p.stages?.[key] || {};

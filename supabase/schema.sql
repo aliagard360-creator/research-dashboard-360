@@ -140,12 +140,13 @@ $$;
 create or replace function public.admin_transition_ok(from_s text, to_s text) returns boolean
 language sql immutable as $$
   select (from_s, to_s) in (
-    -- District
-    ('Received by District', 'Under District Screening'),
+    -- District (a study can be returned to the proponent for revision at any District step)
+    ('Received by District', 'Under District Screening'), ('Received by District', 'Returned to Proponent'),
     ('Under District Screening', 'Under District Technical Review'), ('Under District Screening', 'Returned to Proponent'), ('Under District Screening', 'Rejected'),
     ('Under District Technical Review', 'District Approved'), ('Under District Technical Review', 'Returned to Proponent'), ('Under District Technical Review', 'Rejected'),
-    ('Resubmitted to District', 'Under District Technical Review'), ('Resubmitted to District', 'Resubmitted to Division'), ('Resubmitted to District', 'For Final Evaluation'),
-    ('District Approved', 'Endorsed to Division'),
+    ('Resubmitted to District', 'Under District Screening'), ('Resubmitted to District', 'Under District Technical Review'), ('Resubmitted to District', 'Returned to Proponent'),
+    ('Resubmitted to District', 'Resubmitted to Division'), ('Resubmitted to District', 'For Final Evaluation'),
+    ('District Approved', 'Endorsed to Division'), ('District Approved', 'Returned to Proponent'),
     -- Division
     ('Endorsed to Division', 'Received by Division'),
     ('Received by Division', 'Under Division Screening'),
@@ -154,9 +155,10 @@ language sql immutable as $$
     ('Under Division Technical Review', 'Returned to District'), ('Under Division Technical Review', 'Rejected'),
     ('Returned to District', 'Returned to Proponent'), ('Returned to District', 'Resubmitted to Division'),
     ('Resubmitted to Division', 'Under Division Screening'), ('Resubmitted to Division', 'Under Division Technical Review'),
-    ('Division Accepted', 'Division Approved'), ('Division Accepted', 'Ongoing Implementation'),
+    -- stage 6 Division Acceptance, then stage 7 Division Approval
+    ('Division Accepted', 'Division Approved'), ('Division Accepted', 'Returned to District'), ('Division Accepted', 'Rejected'),
     ('Division Approved', 'Ongoing Implementation'),
-    -- after the Division's decision
+    -- after the Division's approval
     ('Ongoing Implementation', 'For Final Evaluation'),
     ('For Final Evaluation', 'Completed'), ('For Final Evaluation', 'For Dissemination'), ('For Final Evaluation', 'Returned to Proponent'),
     ('For Dissemination', 'Published'),
@@ -430,9 +432,9 @@ grant select on public.settings, public.schools, public.projects, public.cms to 
 grant select, insert, update, delete on all tables in schema public to authenticated;
 grant usage, select on sequence public.research_seq to authenticated;
 
--- ---------- private file storage for proposals (10 MB, PDF / Word only) ----------
+-- ---------- private file storage for proposals (30 MB, PDF / Word only) ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('proposals', 'proposals', false, 10485760,
+values ('proposals', 'proposals', false, 31457280,
         array['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
 on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 drop policy if exists "proposals: owner uploads" on storage.objects;
