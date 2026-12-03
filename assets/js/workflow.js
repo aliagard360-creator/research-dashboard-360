@@ -135,6 +135,20 @@ export function latestRemarks(p) {
   return { text: STATUSES[p.status]?.text || "", at: moved?.at || p.updated_at, by: null };
 }
 
+// Every decision on the study, newest first: the status it moved to, the reason / basis, and the feedback released with it.
+export function decisions(p) {
+  const list = (p.history || []).filter((h) => h.to && h.actor !== p.owner_id)
+    .map((h) => ({ to: h.to, from: h.from, reason: h.note || "", feedback: "", at: h.at, by: h.actor }));
+  for (const f of p.feedback || []) {
+    // feedback is saved in the same moment as its decision: pair it with the closest one by the same person
+    let best = null, gap = 3000;
+    for (const d of list) { const g = Math.abs(new Date(f.at) - new Date(d.at)); if (d.by === f.by && !d.feedback && g < gap) { best = d; gap = g; } }
+    if (best) best.feedback = f.text;
+    else list.push({ to: "", reason: "", feedback: f.text, at: f.at, by: f.by }); // an evaluator's recommendation
+  }
+  return list.sort((a, b) => new Date(b.at) - new Date(a.at));
+}
+
 /* ---------------- what each stage records ---------------- */
 export const CHECKLIST = [
   ["manuscript", "Complete research proposal"], ["appendices", "Required forms and appendices"], ["agenda", "Aligned with the research agenda"],

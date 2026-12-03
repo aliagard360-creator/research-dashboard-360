@@ -1,10 +1,10 @@
 // Pages shared by both portals: project lists, project detail, repository,
 // notifications, calendar, profile, settings and help.
-import { icon } from "./icons.js?v=202612030705";
-import { db, CATEGORIES, catById, STATUSES, TERMINAL, AGENDA, ROLES, isOverdue, nextAction, adminMoves, majorDone, stageStates, STATE_LABEL, latestRemarks, NEGATIVE, AT_DIVISION, DECIDED, IMPLEMENTING, DONE, MOVE_FIELDS, STAGE_FIELDS, stageValue, today } from "./store.js?v=202612030705";
-import { stageRecords, bindStageRecords } from "./stages.js?v=202612030705";
-import { PREVIEW_MODE } from "./config.js?v=202612030705";
-import { esc, fmtDate, fmtDateTime, relTime, statusBadge, catBadge, progressBar, deadlineCell, toast, modal, emptyState, avatar, debounce, attachStrength } from "./ui.js?v=202612030705";
+import { icon } from "./icons.js?v=202612030730";
+import { db, CATEGORIES, catById, STATUSES, TERMINAL, AGENDA, ROLES, isOverdue, nextAction, adminMoves, majorDone, stageStates, STATE_LABEL, latestRemarks, NEGATIVE, AT_DIVISION, DECIDED, IMPLEMENTING, DONE, MOVE_FIELDS, STAGE_FIELDS, stageValue, today, decisions } from "./store.js?v=202612030730";
+import { stageRecords, bindStageRecords } from "./stages.js?v=202612030730";
+import { PREVIEW_MODE } from "./config.js?v=202612030730";
+import { esc, fmtDate, fmtDateTime, relTime, statusBadge, catBadge, progressBar, deadlineCell, toast, modal, emptyState, avatar, debounce, attachStrength } from "./ui.js?v=202612030730";
 
 export const FILTERS = {
   draft: { label: "Drafts", list: ["Draft"] },
@@ -148,6 +148,7 @@ export function projectCard(p, portal) {
     <h3><a class="title-link" style="color:var(--text)" href="#/${portal}/project/${p.id}">${esc(p.title || "Untitled draft")}</a></h3>
     <div class="meta"><span class="mono">${esc(p.research_id || "Not yet submitted")}</span>·<span>${esc(db.school(p.school_id)?.name || "No school selected")}</span></div>
     ${progressBar(p)}
+    ${(() => { const d = p.status === "Draft" ? null : decisions(p)[0]; return d && (d.reason || d.feedback) ? `<div class="remark-mini">${d.to ? `<b>${esc(d.to)}</b>` : ""}${d.reason ? `<span><em>Reason:</em> ${esc(d.reason)}</span>` : ""}${d.feedback ? `<span><em>Feedback:</em> ${esc(d.feedback)}</span>` : ""}</div>` : ""; })()}
     <div class="next"><b>Next:</b> ${esc(nextAction(p, role))}${p.deadline ? ` · <span class="${isOverdue(p) ? "overdue" : ""}">${fmtDate(p.deadline)}</span>` : ""}</div>
     <div class="row between small muted"><span>Updated ${relTime(p.updated_at)}</span>
       <span class="row" style="gap:6px">${portal === "t" && ["Draft", "Returned to Proponent"].includes(p.status) ? `<a class="btn btn-primary btn-sm" href="#/t/submit?id=${p.id}">${p.status === "Draft" ? "Continue" : "Revise"}</a>` : ""}<a class="btn btn-ghost btn-sm" href="#/${portal}/project/${p.id}">Open</a></span></div>
@@ -157,13 +158,16 @@ export function projectCard(p, portal) {
 /* ======================= tracking card ======================= */
 export function trackingCard(p, portal) {
   if (p.status === "Draft") return `<p class="small muted">This draft enters the six-stage workflow when you submit it.</p>`;
-  const n = majorDone(p), rem = latestRemarks(p), by = rem.by ? db.user(rem.by)?.name : "";
+  const n = majorDone(p), rem = latestRemarks(p), d = decisions(p).find((x) => x.to);
+  const remarks = d && (d.reason || d.feedback)
+    ? `${d.reason ? `<p><b>Reason / basis for this decision:</b> ${esc(d.reason)}</p>` : ""}${d.feedback ? `<p><b>Feedback:</b> ${esc(d.feedback)}</p>` : ""}<small class="muted">${esc(d.to)} · ${esc(db.user(d.by)?.name || "District Research Office")} · ${fmtDate(d.at)}</small>`
+    : `<p>${esc(rem.text)}</p>`;
   const ic = { done: "check", current: "clock", returned: "left", closed: "x" };
   return `<div class="track">
     <div class="track-bar" role="progressbar" aria-label="Major stages completed" aria-valuenow="${n}" aria-valuemin="0" aria-valuemax="6"><i style="width:${(n / 6) * 100}%"></i></div>
     <p class="track-count">${n} of 6 major stages completed</p>
     <ol class="track-list">${stageStates(p).map((s) => `<li class="${s.state}"><span class="track-dot">${ic[s.state] ? icon(ic[s.state]) : ""}</span><span class="track-name">${esc(s.name)}</span><span class="track-state">${STATE_LABEL[s.state]}</span></li>`).join("")}</ol>
-    <div class="track-notes"><div><h4>Latest Remarks</h4><p>${esc(rem.text)}</p>${rem.by ? `<small class="muted">${esc(by || "District Research Office")} · ${fmtDate(rem.at)}</small>` : ""}</div>
+    <div class="track-notes"><div><h4>Latest Remarks</h4>${remarks}</div>
     <div><h4>Next Action</h4><p>${esc(nextAction(p, portal === "t" ? "teacher" : "admin"))}</p></div></div></div>`;
 }
 
@@ -188,7 +192,7 @@ export function projectDetail(portal, user, id, q) {
   if (isAdmin && ["Under District Technical Review", "Resubmitted to District", "Under District Screening"].includes(p.status)) actions.push(`<a class="btn btn-ghost btn-sm" href="#/a/evaluation">${icon("users")}Assign evaluator</a>`);
   if (user.role === "evaluator" && p.evaluator_id === user.id) actions.push(`<button class="btn btn-primary btn-sm" data-do="recommend">${icon("check_clip")}Submit recommendation</button>`);
 
-  const tabs = [["overview", "Overview"], ["workflow", "Stage records"], ["documents", `Documents (${p.files.length})`], ["feedback", `Evaluation and Feedback (${p.feedback.length})`], ["activity", "Activity"]];
+  const tabs = [["overview", "Overview"], ["workflow", "Stage records"], ["documents", `Documents (${p.files.length})`], ["feedback", `Decisions and Feedback (${decisions(p).length})`], ["activity", "Activity"]];
   const field = (label, v) => v ? `<dt>${esc(label)}</dt><dd>${esc(v)}</dd>` : "";
   const dlOr = (inner) => inner ? `<dl>${inner}</dl>` : `<p class="small muted">Not filled in yet.</p>`;
   let tabHtml = "";
@@ -204,8 +208,10 @@ export function projectDetail(portal, user, id, q) {
       ${PREVIEW_MODE ? `<div class="notice" style="margin-top:12px">${icon("info")}<span>Preview mode records file names only. Files will be stored in secure, access-controlled storage once the database is connected.</span></div>` : ""}`
       : emptyState("No documents yet", "Attachments added in the submission wizard appear here.");
   } else if (tab === "feedback") {
-    tabHtml = p.feedback.length ? `<div class="activity">${p.feedback.map((f) => `<div class="act"><span class="ic">${icon("check_clip")}</span><div><b>${esc(db.user(f.by)?.name || "Reviewer")}</b><div>${esc(f.text)}</div><time>${fmtDateTime(f.at)}</time></div></div>`).join("")}</div>`
-      : emptyState("No feedback released yet", "Researcher-facing feedback from screening and evaluation will appear here.");
+    const ds = decisions(p);
+    tabHtml = ds.length ? `<div class="activity">${ds.map((d) => `<div class="act"><span class="ic">${icon(d.to ? "history" : "check_clip")}</span><div class="decision"><div class="row" style="gap:8px"><b>${esc(db.user(d.by)?.name || "District Research Office")}</b>${d.to ? statusBadge(d.to) : `<span class="small muted">Evaluation</span>`}</div>
+      ${d.reason ? `<p><em>Reason / basis for this decision</em>${esc(d.reason)}</p>` : ""}${d.feedback ? `<p><em>Feedback</em>${esc(d.feedback)}</p>` : ""}<time>${fmtDateTime(d.at)}</time></div></div>`).join("")}</div>`
+      : emptyState("No decisions yet", "Each decision on your research, with its reason and feedback, will appear here.");
   } else {
     tabHtml = `<div class="activity">${[...p.history].reverse().map((h) => `<div class="act"><span class="ic">${icon("history")}</span><div><b>${esc(h.action)}</b> <span class="muted">by ${esc(db.user(h.actor)?.name || "System")}</span>${h.note ? `<div class="small">Reason: ${esc(h.note)}</div>` : ""}<time>${fmtDateTime(h.at)}</time></div></div>`).join("")}</div>`;
   }
@@ -258,8 +264,8 @@ export function projectDetail(portal, user, id, q) {
 
 export async function doTransition(user, p, to) {
   const needsFeedback = to === "Returned to Proponent";
-  const fields = [{ name: "reason", label: "Reason / basis for this decision", type: "textarea", required: true }];
-  if (needsFeedback) fields.push({ name: "feedback", label: "Revision items for the researcher", type: "textarea", required: true, hint: "Visible to the researcher." });
+  const fields = [{ name: "reason", label: "Reason / basis for this decision", type: "textarea", required: true, hint: "The researcher sees this on the website." }];
+  if (needsFeedback) fields.push({ name: "feedback", label: "Revision items for the researcher", type: "textarea", required: true, hint: "The researcher sees this on the website and in the email." });
   else fields.push({ name: "feedback", label: "Feedback to release to the researcher (optional)", type: "textarea" });
   const mf = MOVE_FIELDS[to];
   if (mf) STAGE_FIELDS[mf[0]].fields.filter((f) => mf[1].includes(f.k)).forEach((f) => fields.push({ name: "st_" + f.k, label: `${f.label}${f.type === "date" ? "" : " (optional)"}`, type: f.type, value: stageValue(p, mf[0], f) || (f.type === "date" ? today() : "") }));

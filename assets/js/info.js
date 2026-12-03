@@ -1,7 +1,7 @@
 // Public information pages: Data Privacy Notice (#/privacy) and the Teacher User Guide (#/guide).
-import { icon } from "./icons.js?v=202612030705";
-import { esc } from "./ui.js?v=202612030705";
-import { CONFIG } from "./config.js?v=202612030705";
+import { icon } from "./icons.js?v=202612030730";
+import { esc } from "./ui.js?v=202612030730";
+import { CONFIG } from "./config.js?v=202612030730";
 
 const UPDATED = "November 21, 2026";
 const OFFICE = "District Research Office, Schools District of Aliaga";
