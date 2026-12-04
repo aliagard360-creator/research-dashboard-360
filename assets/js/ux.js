@@ -1,6 +1,6 @@
 // App-wide usability helpers: keyboard shortcuts, focus on navigation, offline notice, back-to-top.
-import { icon } from "./icons.js?v=202612040300";
-import { modal } from "./ui.js?v=202612040300";
+import { icon } from "./icons.js?v=202612040303";
+import { modal } from "./ui.js?v=202612040303";
 
 const typing = (el) => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 

@@ -606,3 +606,12 @@ td .title-link:hover { color: var(--green-2); }
   .shell { display: block; }
   .card { box-shadow: none; }
 }
+
+/* sidebar: research types under "Research" */
+.nav-link.nav-sub { padding: 7px 12px 7px 34px; font-size: 13.5px; }
+.nav-link .sdot { width: 7px; height: 7px; flex: none; border-radius: 50%; border: 2px solid #D93636; }
+.nav-link.nav-sub.active .sdot { background: #D93636; }
+.shell.collapsed .nav-link.nav-sub { display: none; }
+.type-switch { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 14px; }
+.type-switch a { padding: 7px 14px; border-radius: 999px; border: 1.5px solid color-mix(in srgb, var(--c) 40%, var(--border)); font-size: 13.5px; font-weight: 600; color: var(--text); text-decoration: none; background: var(--surface); }
+.type-switch a.on { background: var(--c); border-color: var(--c); color: #fff; }

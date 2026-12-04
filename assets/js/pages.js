@@ -1,10 +1,10 @@
 // Pages shared by both portals: project lists, project detail, repository,
 // notifications, calendar, profile, settings and help.
-import { icon } from "./icons.js?v=202612040300";
-import { db, CATEGORIES, catById, STATUSES, TERMINAL, AGENDA, ROLES, isOverdue, nextAction, adminMoves, majorDone, stageStates, STATE_LABEL, latestRemarks, NEGATIVE, AT_DIVISION, DECIDED, IMPLEMENTING, DONE, MOVE_FIELDS, STAGE_FIELDS, stageValue, today, decisions, STAGE_COUNT, STAGE_SHORT, latestReturn, returnedFiles } from "./store.js?v=202612040300";
-import { stageRecords, bindStageRecords } from "./stages.js?v=202612040300";
-import { PREVIEW_MODE } from "./config.js?v=202612040300";
-import { esc, fmtDate, fmtDateTime, relTime, statusBadge, catBadge, progressBar, deadlineCell, toast, modal, emptyState, avatar, debounce, attachStrength } from "./ui.js?v=202612040300";
+import { icon } from "./icons.js?v=202612040303";
+import { db, CATEGORIES, catById, STATUSES, TERMINAL, AGENDA, ROLES, isOverdue, nextAction, adminMoves, majorDone, stageStates, STATE_LABEL, latestRemarks, NEGATIVE, AT_DIVISION, DECIDED, IMPLEMENTING, DONE, MOVE_FIELDS, STAGE_FIELDS, stageValue, today, decisions, STAGE_COUNT, STAGE_SHORT, latestReturn, returnedFiles } from "./store.js?v=202612040303";
+import { stageRecords, bindStageRecords } from "./stages.js?v=202612040303";
+import { PREVIEW_MODE } from "./config.js?v=202612040303";
+import { esc, fmtDate, fmtDateTime, relTime, statusBadge, catBadge, progressBar, deadlineCell, toast, modal, emptyState, avatar, debounce, attachStrength } from "./ui.js?v=202612040303";
 
 export const FILTERS = {
   draft: { label: "Drafts", list: ["Draft"] },

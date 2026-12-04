@@ -1,19 +1,19 @@
 // RESEARCH DASHBOARD 360 — router, splash, sign-in, setup and registration.
-import { PREVIEW_MODE, CLOUD, CONFIG } from "./config.js?v=202612040300";
-import { icon } from "./icons.js?v=202612040300";
-import { db, passwordProblem } from "./store.js?v=202612040300";
-import { esc, toast, modal, attachStrength } from "./ui.js?v=202612040300";
-import { shell, bindShell, LOGO } from "./shell.js?v=202612040300";
-import { homeHtml, bindHome } from "./home.js?v=202612040300";
-import { projectsPage, projectDetail, repositoryPage, notificationsPage, calendarPage, settingsPage, helpPage } from "./pages.js?v=202612040300";
-import { profilePage } from "./profile.js?v=202612040300";
-import { schoolDirectory, schoolPage, publicSchoolHtml } from "./school.js?v=202612040300";
-import { teacherDashboard, wizardPage } from "./teacher.js?v=202612040300";
-import { adminDashboard, analyticsPage, queuePage, evaluationPage, workflowPage, monitoringPage, schoolsPage, usersPage, reportsPage, auditPage } from "./admin.js?v=202612040300";
-import { cmsPage } from "./cms.js?v=202612040300";
-import { categoryPage, publicCategoryHtml } from "./category.js?v=202612040300";
-import { installUx, afterNavigate } from "./ux.js?v=202612040300";
-import { privacyPage, guidePage } from "./info.js?v=202612040300";
+import { PREVIEW_MODE, CLOUD, CONFIG } from "./config.js?v=202612040303";
+import { icon } from "./icons.js?v=202612040303";
+import { db, passwordProblem } from "./store.js?v=202612040303";
+import { esc, toast, modal, attachStrength } from "./ui.js?v=202612040303";
+import { shell, bindShell, LOGO } from "./shell.js?v=202612040303";
+import { homeHtml, bindHome } from "./home.js?v=202612040303";
+import { projectsPage, projectDetail, repositoryPage, notificationsPage, calendarPage, settingsPage, helpPage } from "./pages.js?v=202612040303";
+import { profilePage } from "./profile.js?v=202612040303";
+import { schoolDirectory, schoolPage, publicSchoolHtml } from "./school.js?v=202612040303";
+import { teacherDashboard, wizardPage } from "./teacher.js?v=202612040303";
+import { adminDashboard, analyticsPage, queuePage, evaluationPage, workflowPage, monitoringPage, schoolsPage, usersPage, reportsPage, auditPage } from "./admin.js?v=202612040303";
+import { cmsPage } from "./cms.js?v=202612040303";
+import { categoryPage, publicCategoryHtml } from "./category.js?v=202612040303";
+import { installUx, afterNavigate } from "./ux.js?v=202612040303";
+import { privacyPage, guidePage } from "./info.js?v=202612040303";
 
 const app = document.getElementById("app");
 if (window.__rd360Framed) throw new Error("RESEARCH DASHBOARD 360 cannot be shown inside another website.");
@@ -52,7 +52,7 @@ function render() {
     return paint(banner() + publicSchoolHtml(user, sp), (r) => sp.bind?.(r), `${sp.title} — RESEARCH DASHBOARD 360`);
   }
   if (seg === "category") {
-    const cp = categoryPage(null, user, page === "dashboard" ? "" : page);
+    const cp = categoryPage(null, user, page === "dashboard" ? "" : page, q);
     if (!cp) { location.hash = "#/"; return; }
     return paint(banner() + publicCategoryHtml(user, cp), (r) => cp.bind(r), `${cp.title} — RESEARCH DASHBOARD 360`);
   }
@@ -100,7 +100,7 @@ function render() {
     profile: () => profilePage("t", user),
     settings: () => settingsPage("t", user),
     help: () => helpPage("t"),
-    category: () => categoryPage("t", user, arg),
+    category: () => categoryPage("t", user, arg, q),
     schools: () => schoolDirectory("t", user, q),
     school: () => schoolPage("t", user, arg),
   } : {
@@ -123,7 +123,7 @@ function render() {
     profile: () => profilePage("a", user),
     help: () => helpPage("a"),
     project: () => projectDetail("a", user, arg, q),
-    category: () => categoryPage("a", user, arg),
+    category: () => categoryPage("a", user, arg, q),
     school: () => schoolPage("a", user, arg),
   };
   const view = views[page];
@@ -134,7 +134,7 @@ function render() {
     console.error(err);
     v = { title: "Something went wrong", html: `<div class="card"><div class="empty"><div class="ic">${icon("alert")}</div><h3>This page couldn't load</h3><p>${esc(err.message)}</p><button class="btn btn-ink" data-reload>Try again</button></div></div>` };
   }
-  const activeKey = page === "project" ? (portal === "t" ? "projects" : "research") : page === "school" ? "schools" : page === "category" ? `category/${String(arg || "").toUpperCase()}` : page;
+  const activeKey = page === "project" ? (portal === "t" ? "projects" : "research") : page === "school" ? "schools" : page === "category" ? `category/${String(arg || "").toUpperCase()}${String(arg || "").toUpperCase() === "AR" && ["action", "applied"].includes(q.get("type")) ? `?type=${q.get("type")}` : ""}` : page;
   paint(banner() + shell(portal, user, activeKey, v), (root) => { bindShell(root, portal, user, render); v.bind?.(root); }, `${v.title} — RESEARCH DASHBOARD 360`);
 }
 

@@ -1,8 +1,8 @@
 // Application shell: sidebar, top bar with breadcrumbs, mobile bottom navigation,
 // notification drawer and profile menu.
-import { icon } from "./icons.js?v=202612040300";
-import { db, ROLES } from "./store.js?v=202612040300";
-import { esc, avatar, relTime } from "./ui.js?v=202612040300";
+import { icon } from "./icons.js?v=202612040303";
+import { db, ROLES } from "./store.js?v=202612040303";
+import { esc, avatar, relTime } from "./ui.js?v=202612040303";
 
 export const LOGO = "assets/img/aliaga-seal.png";
 
@@ -16,6 +16,8 @@ export const NAV = {
     { k: "schools", label: "School Directory", icon: "school" },
     { group: "Development Initiatives" },
     { k: "category/AR", label: "Research", color: "#D93636" },
+    { k: "category/AR?type=action", label: "Action Research", sub: true },
+    { k: "category/AR?type=applied", label: "Applied Research", sub: true },
     { k: "category/IGP", label: "Income Generating Project", color: "#249653" },
     { k: "category/INN", label: "Innovation", color: "#3478D4" },
     { group: "Stay on track" },
@@ -39,6 +41,8 @@ export const NAV = {
     { k: "repository", label: "Repository Management", icon: "library", roles: ["admin", "superadmin"] },
     { group: "Development Initiatives" },
     { k: "category/AR", label: "Research", color: "#D93636", roles: ["admin", "superadmin"] },
+    { k: "category/AR?type=action", label: "Action Research", sub: true, roles: ["admin", "superadmin"] },
+    { k: "category/AR?type=applied", label: "Applied Research", sub: true, roles: ["admin", "superadmin"] },
     { k: "category/IGP", label: "Income Generating Project", color: "#249653", roles: ["admin", "superadmin"] },
     { k: "category/INN", label: "Innovation", color: "#3478D4", roles: ["admin", "superadmin"] },
     { group: "Website" },
@@ -73,8 +77,8 @@ export function shell(portal, user, active, page) {
   try { collapsed = localStorage.getItem("rd360.collapsed") === "1"; } catch { /* ignore */ }
   const nav = navFor(portal, user).map((n) => n.group
     ? `<div class="nav-group">${esc(n.group)}</div>`
-    : `<a class="nav-link ${n.k === active ? "active" : ""}" href="#/${portal}/${n.k}" ${n.k === active ? 'aria-current="page"' : ""} title="${esc(n.label)}">
-        ${n.color ? `<i class="cdot" style="background:${n.color}" aria-hidden="true"></i>` : icon(n.icon)}<span>${esc(n.label)}</span>${n.count && unread ? `<em class="count">${unread}</em>` : ""}${n.queue && queueCount ? `<em class="count q">${queueCount}</em>` : ""}${n.pending && pendingUsers ? `<em class="count q">${pendingUsers}</em>` : ""}${n.reqs && ac.schools ? `<em class="count q">${ac.schools}</em>` : ""}</a>`).join("");
+    : `<a class="nav-link${n.sub ? " nav-sub" : ""} ${n.k === active ? "active" : ""}" href="#/${portal}/${n.k}" ${n.k === active ? 'aria-current="page"' : ""} title="${esc(n.label)}">
+        ${n.sub ? `<i class="sdot" aria-hidden="true"></i>` : n.color ? `<i class="cdot" style="background:${n.color}" aria-hidden="true"></i>` : icon(n.icon)}<span>${esc(n.label)}</span>${n.count && unread ? `<em class="count">${unread}</em>` : ""}${n.queue && queueCount ? `<em class="count q">${queueCount}</em>` : ""}${n.pending && pendingUsers ? `<em class="count q">${pendingUsers}</em>` : ""}${n.reqs && ac.schools ? `<em class="count q">${ac.schools}</em>` : ""}</a>`).join("");
   const crumbs = [[portal === "t" ? "Teacher Portal" : "Admin Portal", `#/${portal}/${user.role === "evaluator" ? "evaluation" : "dashboard"}`], ...(page.crumbs || [])];
   const bottom = (user.role === "evaluator" ? BOTTOM.e : BOTTOM[portal]).map(([k, ic, label]) =>
     `<a href="#/${portal}/${k}" class="${k === active ? "on" : ""}" aria-label="${label}" ${k === active ? 'aria-current="page"' : ""}>${icon(ic)}${k === "notifications" && unread ? `<span class="dot-count">${unread}</span>` : ""}</a>`).join("");

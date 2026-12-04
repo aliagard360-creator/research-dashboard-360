@@ -1,10 +1,10 @@
 // Immersive, interactive page for each development initiative (Research, IGP, Innovation).
 // Shown publicly at #/category/<ID> and inside the portals at #/t/category/<ID> and #/a/category/<ID>.
-import { icon } from "./icons.js?v=202612040300";
-import { db, CATEGORIES } from "./store.js?v=202612040300";
-import { esc } from "./ui.js?v=202612040300";
-import { LOGO } from "./shell.js?v=202612040300";
-import { projectCard } from "./pages.js?v=202612040300";
+import { icon } from "./icons.js?v=202612040303";
+import { db, CATEGORIES } from "./store.js?v=202612040303";
+import { esc } from "./ui.js?v=202612040303";
+import { LOGO } from "./shell.js?v=202612040303";
+import { projectCard } from "./pages.js?v=202612040303";
 
 /* ---------- content for each category ---------- */
 export const CAT_CONTENT = {
@@ -65,36 +65,47 @@ const counts = (list) => ({
 });
 
 /* ---------- page ---------- */
-export function categoryPage(portal, user, id) {
+const TYPE_PAGES = {
+  action: { name: "Action Research", type: "Action Research", tagline: "Solve a real problem in your classroom or school.", intro: "Action Research is a cycle: you notice a learning problem in your class or school, try a planned intervention, gather evidence and reflect on what changed." },
+  applied: { name: "Applied Research", type: "Applied Research", tagline: "Answer a practical question that improves school programs.", intro: "Applied Research studies a practical school or community question and uses the findings to improve programs, services and decisions." },
+};
+
+export function categoryPage(portal, user, id, q) {
   const cat = CATEGORIES.find((c) => c.id === String(id || "").toUpperCase());
   if (!cat) return null;
-  const k = CAT_CONTENT[cat.id];
+  const tp = cat.id === "AR" ? TYPE_PAGES[q?.get?.("type")] : null;
+  const k = tp ? { ...CAT_CONTENT[cat.id], tagline: tp.tagline, intro: tp.intro } : CAT_CONTENT[cat.id];
+  const nm = tp ? tp.name : cat.name;
+  const ofType = (p) => !tp || p.research_type === tp.type;
   const isTeacher = user?.role === "teacher" && portal === "t";
   const isAdmin = portal === "a" && ["admin", "superadmin"].includes(user?.role);
-  const mine = isTeacher || isAdmin ? db.visibleProjects(user).filter((p) => p.category === cat.id) : [];
-  const repo = db.repositoryItems(portal ? user : null).filter((p) => p.category === cat.id);
-  const district = db.projects().filter((p) => p.status !== "Draft" && p.category === cat.id);
+  const mine = isTeacher || isAdmin ? db.visibleProjects(user).filter((p) => p.category === cat.id && ofType(p)) : [];
+  const repo = db.repositoryItems(portal ? user : null).filter((p) => p.category === cat.id && ofType(p));
+  const district = db.projects().filter((p) => p.status !== "Draft" && p.category === cat.id && ofType(p));
   const n = isTeacher ? counts(mine) : counts(district);
   const scopeWord = isTeacher ? "Your" : "District";
-  const startHref = isTeacher ? `#/t/submit?cat=${cat.id}` : user ? null : "#/login/teacher";
+  const startHref = isTeacher ? `#/t/submit?cat=${cat.id}${tp ? `&type=${q.get("type")}` : ""}` : user ? null : "#/login/teacher";
 
   const switcher = `<nav class="cat-switch" aria-label="Development initiatives">${CATEGORIES.map((c) => `<a href="${portal ? `#/${portal}/category/${c.id}` : `#/category/${c.id}`}" style="--c:${c.color}" class="${c.id === cat.id ? "on" : ""}" ${c.id === cat.id ? 'aria-current="page"' : ""}>${icon(c.icon)}<span>${esc(c.name)}</span></a>`).join("")}</nav>`;
 
   const projectList = isTeacher || isAdmin
     ? (mine.length ? `<div class="proj-grid">${mine.slice(0, 6).map((p) => projectCard(p, portal)).join("")}</div>${mine.length > 6 ? `<p class="small"><a href="${isTeacher ? "#/t/projects" : "#/a/research"}?cat=${cat.id}">See all ${mine.length} projects</a></p>` : ""}`
-      : `<div class="empty"><div class="ic" style="background:color-mix(in srgb, var(--c) 14%, transparent);color:var(--c)">${icon(cat.icon)}</div><h3>${isTeacher ? `Start your first ${esc(cat.name)}` : `No ${esc(cat.name)} submissions yet`}</h3><p>${isTeacher ? "Open the submission wizard to begin." : "Submitted projects in this category will appear here."}</p>${isTeacher ? `<a class="btn btn-cat" href="${startHref}">${icon("plus")}Start a submission</a>` : ""}</div>`)
+      : `<div class="empty"><div class="ic" style="background:color-mix(in srgb, var(--c) 14%, transparent);color:var(--c)">${icon(cat.icon)}</div><h3>${isTeacher ? `Start your first ${esc(nm)}` : `No ${esc(nm)} submissions yet`}</h3><p>${isTeacher ? "Open the submission wizard to begin." : "Submitted projects in this category will appear here."}</p>${isTeacher ? `<a class="btn btn-cat" href="${startHref}">${icon("plus")}Start a submission</a>` : ""}</div>`)
     : (repo.length ? `<div class="card-grid">${repo.slice(0, 6).map((p) => `<article class="content-card"><div class="body"><h3>${esc(p.title)}</h3><p class="small muted">${esc((p.abstract || "").slice(0, 160))}</p><div class="meta">${esc(db.school(p.school_id)?.name || "")} · ${new Date(p.submitted_at).getFullYear()}</div></div></article>`).join("")}</div>`
-      : `<p class="muted">Completed ${esc(cat.name)} studies approved for public viewing will appear here.</p>`);
+      : `<p class="muted">Completed ${esc(nm)} studies approved for public viewing will appear here.</p>`);
+
+  const base = portal ? `#/${portal}/category/AR` : "#/category/AR";
+  const typeSwitch = cat.id === "AR" ? `<nav class="type-switch" aria-label="Type of research">${[["", "All research"], ["action", "Action Research"], ["applied", "Applied Research"]].map(([t, l]) => { const on = (tp ? q.get("type") : "") === t; return `<a href="${base}${t ? `?type=${t}` : ""}" class="${on ? "on" : ""}" ${on ? 'aria-current="page"' : ""}>${l}</a>`; }).join("")}</nav>` : "";
 
   const html = `<div class="cat-page" style="--c:${cat.color}">
-    ${switcher}
+    ${switcher}${typeSwitch}
     <section class="cat-hero">
       <div class="cat-hero-txt">
         <span class="cat-kicker">${icon(cat.icon)} Development initiative</span>
-        <h1>${esc(cat.name)}</h1>
+        <h1>${esc(nm)}</h1>
         <p class="cat-tag">${esc(k.tagline)}</p>
         <p class="cat-intro">${esc(k.intro)}</p>
-        <div class="row">${startHref ? `<a class="btn btn-onc" href="${startHref}">${icon("plus")}${isTeacher ? `Start ${esc(cat.short)} submission` : "Sign in to submit"}</a>` : ""}</div>
+        <div class="row">${startHref ? `<a class="btn btn-onc" href="${startHref}">${icon("plus")}${isTeacher ? `Start ${esc(tp ? nm : cat.short)} submission` : "Sign in to submit"}</a>` : ""}</div>
       </div>
       <div class="cat-orb" aria-hidden="true"><span class="ring r1"></span><span class="ring r2"></span><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="core">${icon(cat.icon)}</span></div>
       <div class="cat-stats">
@@ -104,12 +115,12 @@ export function categoryPage(portal, user, id) {
       </div>
     </section>
 
-    <section class="reveal cat-panel"><div class="cat-panel-head"><h2>${isTeacher ? `Your ${esc(cat.name)} projects` : isAdmin ? `District ${esc(cat.name)} projects` : `Completed ${esc(cat.name)} studies`}</h2></div>${projectList}</section>
+    <section class="reveal cat-panel"><div class="cat-panel-head"><h2>${isTeacher ? `Your ${esc(nm)} projects` : isAdmin ? `District ${esc(nm)} projects` : `Completed ${esc(nm)} studies`}</h2></div>${projectList}</section>
   </div>`;
 
   return {
-    title: cat.name,
-    crumbs: [["Development Initiatives", portal ? `#/${portal}/category/${cat.id}` : "#/"]],
+    title: nm,
+    crumbs: [["Development Initiatives", portal ? `#/${portal}/category/${cat.id}` : "#/"], ...(tp ? [["Research", portal ? `#/${portal}/category/AR` : "#/category/AR"]] : [])],
     html,
     bind(root) { bindCategory(root); },
   };

@@ -1,8 +1,8 @@
 // Public home page, rendered from the published CMS content (or the draft, in preview).
-import { icon } from "./icons.js?v=202612040300";
-import { db, CATEGORIES, MAJOR_STAGES, CONTENT_TYPES, catById } from "./store.js?v=202612040300";
-import { esc, fmtDate } from "./ui.js?v=202612040300";
-import { LOGO } from "./shell.js?v=202612040300";
+import { icon } from "./icons.js?v=202612040303";
+import { db, CATEGORIES, MAJOR_STAGES, CONTENT_TYPES, catById } from "./store.js?v=202612040303";
+import { esc, fmtDate } from "./ui.js?v=202612040303";
+import { LOGO } from "./shell.js?v=202612040303";
 
 /* ---------- safety helpers for admin-entered content ---------- */
 export const safeImg = (src) => (typeof src === "string" && (/^data:image\/(png|jpe?g|webp|gif);base64,/.test(src) || /^https:\/\//.test(src)) ? src : "");

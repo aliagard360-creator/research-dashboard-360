@@ -1,9 +1,9 @@
 // Teacher / Researcher portal: dashboard and the three-step submission wizard.
-import { icon } from "./icons.js?v=202612040300";
-import { db, CATEGORIES, catById, RESEARCH_TYPES, isOverdue, nextAction, TERMINAL, latestReturn } from "./store.js?v=202612040300";
-import { PREVIEW_MODE } from "./config.js?v=202612040300";
-import { esc, fmtDate, fmtDateTime, relTime, toast, modal, emptyState, debounce, daysLeft, statusBadge } from "./ui.js?v=202612040300";
-import { FILTERS, matchStatus, projectCard } from "./pages.js?v=202612040300";
+import { icon } from "./icons.js?v=202612040303";
+import { db, CATEGORIES, catById, RESEARCH_TYPES, isOverdue, nextAction, TERMINAL, latestReturn } from "./store.js?v=202612040303";
+import { PREVIEW_MODE } from "./config.js?v=202612040303";
+import { esc, fmtDate, fmtDateTime, relTime, toast, modal, emptyState, debounce, daysLeft, statusBadge } from "./ui.js?v=202612040303";
+import { FILTERS, matchStatus, projectCard } from "./pages.js?v=202612040303";
 
 /* ======================= dashboard ======================= */
 export function teacherDashboard(user) {
@@ -97,6 +97,7 @@ export function wizardPage(user, q) {
     if (id && (!existing || existing.owner_id !== user.id)) return { title: "Submit New Research", html: `<div class="card">${emptyState("Draft not found", "This draft may have been deleted or belongs to another account.", `<a class="btn btn-primary" href="#/t/submit">Start a new submission</a>`)}</div>` };
     if (existing && !["Draft", "Returned to Proponent"].includes(existing.status)) return { title: "Submit New Research", html: `<div class="card">${emptyState("This project is locked", "Submitted projects can only be edited when they are returned for revision.", `<a class="btn btn-ghost" href="#/t/project/${existing.id}">Open project</a>`)}</div>` };
     wiz = existing ? JSON.parse(JSON.stringify(existing)) : blank(user, q.get("cat"));
+    if (!existing && wiz.category === "AR") wiz.research_type = { action: "Action Research", applied: "Applied Research" }[q.get("type")] || "";
     if (!wiz.school_code && wiz.school_id) wiz.school_code = db.school(wiz.school_id)?.code || "";
     if (!wiz.contact_name && wiz.contact) wiz.contact_name = wiz.contact; // older drafts had one contact field
   }
