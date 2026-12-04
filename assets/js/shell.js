@@ -1,8 +1,8 @@
 // Application shell: sidebar, top bar with breadcrumbs, mobile bottom navigation,
 // notification drawer and profile menu.
-import { icon } from "./icons.js?v=202612031246";
-import { db, ROLES } from "./store.js?v=202612031246";
-import { esc, avatar, relTime } from "./ui.js?v=202612031246";
+import { icon } from "./icons.js?v=202612040300";
+import { db, ROLES } from "./store.js?v=202612040300";
+import { esc, avatar, relTime } from "./ui.js?v=202612040300";
 
 export const LOGO = "assets/img/aliaga-seal.png";
 

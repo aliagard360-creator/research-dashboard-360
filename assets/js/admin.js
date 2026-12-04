@@ -1,8 +1,8 @@
 // Administrator portal pages.
-import { icon } from "./icons.js?v=202612031246";
-import { db, CATEGORIES, catById, MAJOR_STAGES, AFTER_STAGES, ADMIN_TRANSITIONS, TERMINAL, ROLES, DISTRICT, DIVISION, DECIDED, IMPLEMENTING, DONE, NEGATIVE, adminMoves, isOverdue, nextAction, wasReturned, stageValue, STAGE_FIELDS } from "./store.js?v=202612031246";
-import { esc, fmtDate, fmtDateTime, relTime, statusBadge, catBadge, progressBar, deadlineCell, toast, modal, emptyState, hbar, donut, trend, downloadCSV } from "./ui.js?v=202612031246";
-import { FILTERS, matchStatus, doTransition, projectsPage } from "./pages.js?v=202612031246";
+import { icon } from "./icons.js?v=202612040300";
+import { db, CATEGORIES, catById, MAJOR_STAGES, AFTER_STAGES, ADMIN_TRANSITIONS, TERMINAL, ROLES, DISTRICT, DIVISION, DECIDED, IMPLEMENTING, DONE, NEGATIVE, adminMoves, isOverdue, nextAction, wasReturned, stageValue, STAGE_FIELDS } from "./store.js?v=202612040300";
+import { esc, fmtDate, fmtDateTime, relTime, statusBadge, catBadge, progressBar, deadlineCell, toast, modal, emptyState, hbar, donut, trend, downloadCSV } from "./ui.js?v=202612040300";
+import { FILTERS, matchStatus, doTransition, projectsPage } from "./pages.js?v=202612040300";
 
 const fire = () => window.dispatchEvent(new Event("rd360:render"));
 const refreshed = () => `<p class="chart-meta">Computed from ${db.projects().filter((p) => p.status !== "Draft").length} submitted records · refreshed ${fmtDateTime(new Date())}</p>`;
