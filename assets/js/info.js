@@ -1,7 +1,7 @@
 // Public information pages: Data Privacy Notice (#/privacy) and the Teacher User Guide (#/guide).
-import { icon } from "./icons.js?v=202612040303";
-import { esc } from "./ui.js?v=202612040303";
-import { CONFIG } from "./config.js?v=202612040303";
+import { icon } from "./icons.js?v=202612040509";
+import { esc } from "./ui.js?v=202612040509";
+import { CONFIG } from "./config.js?v=202612040509";
 
 const UPDATED = "November 21, 2026";
 const OFFICE = "District Research Office, Schools District of Aliaga";
@@ -83,8 +83,8 @@ export function guidePage(user) {
   const html = `<div class="info">
     ${hero("For teachers and researchers", "User Guide", "Everything you need to register, submit your research and follow it until it is completed. It takes about 10 minutes to read.", "help")}
     <div class="info-quick">${[["user", "Register", "start"], ["check", "Get approved", "approval"], ["send", "Submit research", "submit"], ["activity", "Track it", "track"]].map(([ic, t, id], i) => `<a href="#" data-goto="${id}" class="info-q"><span>${i + 1}</span>${icon(ic)}<b>${t}</b></a>`).join("")}</div>
-    <section class="info-video card"><div class="info-video-head"><span class="info-ic" style="background:var(--mint);color:var(--green)">${icon("play")}</span><div><h2>Watch the video guide</h2><p class="muted">One minute: from your research idea to your Research ID. Captions are available.</p></div></div>
-      <video controls playsinline preload="none" poster="assets/video/rd360-guide-poster.jpg"><source src="assets/video/rd360-guide.mp4" type="video/mp4"><track kind="captions" srclang="en" label="English" src="assets/video/rd360-guide.en.vtt" default>Your browser can't play this video.</video></section>
+    <section class="info-video card"><div class="info-video-head"><span class="info-ic" style="background:var(--mint);color:var(--green)">${icon("play")}</span><div><h2>Watch the video guide</h2><p class="muted">About 1½ minutes: the 3 submission steps, the 7 stages, and how to revise and resubmit. Captions are available.</p></div></div>
+      <video controls playsinline preload="none" poster="assets/video/rd360-guide-v2-poster.jpg"><source src="assets/video/rd360-guide-v2.mp4" type="video/mp4"><track kind="captions" srclang="en" label="English" src="assets/video/rd360-guide-v2.en.vtt" default>Your browser can't play this video.</video></section>
     <div class="info-layout">${toc(parts)}<div class="info-body">
     ${sec("start", 1, "Create your account", steps([
       `On the home page, click <b>Create an account</b>.`,

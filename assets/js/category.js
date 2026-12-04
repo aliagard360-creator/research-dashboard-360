@@ -1,10 +1,10 @@
 // Immersive, interactive page for each development initiative (Research, IGP, Innovation).
 // Shown publicly at #/category/<ID> and inside the portals at #/t/category/<ID> and #/a/category/<ID>.
-import { icon } from "./icons.js?v=202612040303";
-import { db, CATEGORIES } from "./store.js?v=202612040303";
-import { esc } from "./ui.js?v=202612040303";
-import { LOGO } from "./shell.js?v=202612040303";
-import { projectCard } from "./pages.js?v=202612040303";
+import { icon } from "./icons.js?v=202612040509";
+import { db, CATEGORIES } from "./store.js?v=202612040509";
+import { esc } from "./ui.js?v=202612040509";
+import { LOGO } from "./shell.js?v=202612040509";
+import { projectCard } from "./pages.js?v=202612040509";
 
 /* ---------- content for each category ---------- */
 export const CAT_CONTENT = {

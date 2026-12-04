@@ -1,19 +1,19 @@
 // RESEARCH DASHBOARD 360 — router, splash, sign-in, setup and registration.
-import { PREVIEW_MODE, CLOUD, CONFIG } from "./config.js?v=202612040303";
-import { icon } from "./icons.js?v=202612040303";
-import { db, passwordProblem } from "./store.js?v=202612040303";
-import { esc, toast, modal, attachStrength } from "./ui.js?v=202612040303";
-import { shell, bindShell, LOGO } from "./shell.js?v=202612040303";
-import { homeHtml, bindHome } from "./home.js?v=202612040303";
-import { projectsPage, projectDetail, repositoryPage, notificationsPage, calendarPage, settingsPage, helpPage } from "./pages.js?v=202612040303";
-import { profilePage } from "./profile.js?v=202612040303";
-import { schoolDirectory, schoolPage, publicSchoolHtml } from "./school.js?v=202612040303";
-import { teacherDashboard, wizardPage } from "./teacher.js?v=202612040303";
-import { adminDashboard, analyticsPage, queuePage, evaluationPage, workflowPage, monitoringPage, schoolsPage, usersPage, reportsPage, auditPage } from "./admin.js?v=202612040303";
-import { cmsPage } from "./cms.js?v=202612040303";
-import { categoryPage, publicCategoryHtml } from "./category.js?v=202612040303";
-import { installUx, afterNavigate } from "./ux.js?v=202612040303";
-import { privacyPage, guidePage } from "./info.js?v=202612040303";
+import { PREVIEW_MODE, CLOUD, CONFIG } from "./config.js?v=202612040509";
+import { icon } from "./icons.js?v=202612040509";
+import { db, passwordProblem } from "./store.js?v=202612040509";
+import { esc, toast, modal, attachStrength } from "./ui.js?v=202612040509";
+import { shell, bindShell, LOGO } from "./shell.js?v=202612040509";
+import { homeHtml, bindHome } from "./home.js?v=202612040509";
+import { projectsPage, projectDetail, repositoryPage, notificationsPage, calendarPage, settingsPage, helpPage } from "./pages.js?v=202612040509";
+import { profilePage } from "./profile.js?v=202612040509";
+import { schoolDirectory, schoolPage, publicSchoolHtml } from "./school.js?v=202612040509";
+import { teacherDashboard, wizardPage } from "./teacher.js?v=202612040509";
+import { adminDashboard, analyticsPage, queuePage, evaluationPage, workflowPage, monitoringPage, schoolsPage, usersPage, reportsPage, auditPage } from "./admin.js?v=202612040509";
+import { cmsPage } from "./cms.js?v=202612040509";
+import { categoryPage, publicCategoryHtml } from "./category.js?v=202612040509";
+import { installUx, afterNavigate } from "./ux.js?v=202612040509";
+import { privacyPage, guidePage } from "./info.js?v=202612040509";
 
 const app = document.getElementById("app");
 if (window.__rd360Framed) throw new Error("RESEARCH DASHBOARD 360 cannot be shown inside another website.");

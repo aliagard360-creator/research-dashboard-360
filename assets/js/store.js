@@ -1,9 +1,9 @@
 // Data layer. Local mode keeps everything in this browser's localStorage.
 // Connected mode (config.js filled in) keeps the same records in Supabase through cloud.js.
-import { CONFIG, CLOUD } from "./config.js?v=202612040303";
-import { cloud } from "./cloud.js?v=202612040303";
-import { STATUSES, TERMINAL, MOVE_FIELDS, STAGE_FIELDS, STAGE_COUNT, LEGACY, adminMoves, majorDone, canon } from "./workflow.js?v=202612040303";
-export * from "./workflow.js?v=202612040303";
+import { CONFIG, CLOUD } from "./config.js?v=202612040509";
+import { cloud } from "./cloud.js?v=202612040509";
+import { STATUSES, TERMINAL, MOVE_FIELDS, STAGE_FIELDS, STAGE_COUNT, LEGACY, adminMoves, majorDone, canon } from "./workflow.js?v=202612040509";
+export * from "./workflow.js?v=202612040509";
 
 export const CATEGORIES = [
   { id: "AR", name: "Research", short: "Research", color: "#D93636", icon: "flask",

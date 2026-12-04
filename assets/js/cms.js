@@ -1,8 +1,8 @@
 // Home Page Editor (Website Content Management) for administrators.
-import { icon } from "./icons.js?v=202612040303";
-import { db, SECTION_LABELS, CONTENT_TYPES, ITEM_CATEGORIES } from "./store.js?v=202612040303";
-import { esc, fmtDate, fmtDateTime, relTime, toast, modal, emptyState } from "./ui.js?v=202612040303";
-import { safeImg, safeUrl, fbEmbed } from "./home.js?v=202612040303";
+import { icon } from "./icons.js?v=202612040509";
+import { db, SECTION_LABELS, CONTENT_TYPES, ITEM_CATEGORIES } from "./store.js?v=202612040509";
+import { esc, fmtDate, fmtDateTime, relTime, toast, modal, emptyState } from "./ui.js?v=202612040509";
+import { safeImg, safeUrl, fbEmbed } from "./home.js?v=202612040509";
 
 const fire = () => window.dispatchEvent(new Event("rd360:render"));
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -65,7 +65,7 @@ export function cmsPage(user, q) {
         <div><button class="btn btn-ink btn-sm">${icon("save")}Save contact</button></div></form></section>
     <section class="card stack"><div class="card-head" style="margin:0"><h2>Research at a glance</h2><span class="sub">Public statistics are counted from research records, never typed in.</span></div>
       <form class="stack" data-stats>
-        ${[["completed", `Completed studies (now ${st.completed})`], ["schools", `Participating schools (now ${st.schools})`], ["active", `Active research projects (now ${st.active})`], ["categories", "Number of research categories (3)"]].map(([k, l]) => `<label class="row small"><input type="checkbox" name="${k}" ${d.stats[k] ? "checked" : ""}>${l}</label>`).join("")}
+        ${[["completed", `Completed studies (now ${st.completed})`], ["schools", `Participating schools (now ${st.schools})`], ["active", `Active research projects (now ${st.active})`], ["categories", "Number of development initiatives (3)"]].map(([k, l]) => `<label class="row small"><input type="checkbox" name="${k}" ${d.stats[k] ? "checked" : ""}>${l}</label>`).join("")}
         <label class="field">Explanatory note (optional)<input name="note" value="${esc(d.stats.note || "")}" placeholder="e.g. Includes school year 2026–2027 submissions."></label>
         <p class="small muted">The section stays hidden until at least one research project has been submitted. An "As of" date is shown with the figures.</p>
         <div><button class="btn btn-ink btn-sm">${icon("save")}Save statistics settings</button></div></form></section>`;
